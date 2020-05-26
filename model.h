@@ -1,0 +1,21 @@
+#ifndef MODEL_H
+#define MODEL_H
+
+/* Hidden Markov model. */
+
+typedef struct model_st model_t;
+typedef unsigned char model_n_t;
+int model_init(model_t** hmm,
+	       const double trans[],
+	       const double emis[],
+	       const double start[],
+	       const model_n_t n_states,
+	       const model_n_t n_obs);
+void model_destroy(model_t** hmm);
+
+model_n_t get_n_states();
+double get_prob_start(model_t* hmm, model_n_t state);
+double get_prob_trans(model_t* hmm, model_n_t from, model_n_t to);
+double get_prob_emis(model_t* hmm, model_n_t state, model_n_t obs);
+
+#endif	/* MODEL_H */

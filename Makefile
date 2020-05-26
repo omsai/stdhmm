@@ -1,4 +1,5 @@
 CFLAGS = -g -DDEBUG
+LDFLAGS = -lm
 
 TARGET = viterbi
 SOURCE = $(TARGET:=.c)
@@ -8,6 +9,12 @@ VALGRIND = valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1
 leak-check : $(TARGET)
 	$(VALGRIND) ./$<
 
+.PHONY : run
+run : $(TARGET)
+	./$<
+
+viterbi : main.o model.o ptr.o viterbi.o
+
 .PHONY : clean
 clean :
-	rm -f $(TARGET)
+	rm -f $(TARGET) *.o
