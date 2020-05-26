@@ -58,7 +58,7 @@ model_init(model_t** hmm,
     (*hmm)->start[state] = start[state];
 
 #ifdef DEBUG
-  printf("Freed hmm.\n");
+  printf("Initialized hmm.\n");
 #endif  /* DEBUG */
 
   return model_validate(*hmm);
@@ -83,6 +83,10 @@ void model_destroy(model_t** hmm)
 
   free(*hmm);
   *hmm = NULL;
+
+#ifdef DEBUG
+  printf("Freed hmm.\n");
+#endif  /* DEBUG */
 }
 
 int
