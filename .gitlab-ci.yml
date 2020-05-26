@@ -1,6 +1,5 @@
-image: alpine:edge
-
 test:
   script:
-    - apk add gcc libc-dev make valgrind
-    - make VALGRIND_EXTRA=--suppressions=.musl.supp
+    - apt -y update
+    - apt -y install valgrind
+    - make -j

@@ -9,7 +9,7 @@ VALGRIND = valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1
 
 .PHONY : leak-check
 leak-check : $(TARGET)
-	$(VALGRIND) $(VALGRIND_EXTRA) ./$<
+	$(VALGRIND) ./$<
 
 .PHONY : run
 run : $(TARGET)
