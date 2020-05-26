@@ -2,5 +2,5 @@ image: alpine:edge
 
 test:
   script:
-    - apk add gcc make valgrind
+    - apk add gcc libc-dev make valgrind
     - make
