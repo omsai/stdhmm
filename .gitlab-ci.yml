@@ -3,4 +3,4 @@ image: alpine:edge
 test:
   script:
     - apk add gcc libc-dev make valgrind
-    - make
+    - make VALGRIND_EXTRA=--suppressions=.musl.supp
