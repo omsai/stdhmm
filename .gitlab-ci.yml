@@ -1,2 +1,6 @@
+image: alpine:edge
+
 test:
-  script: make
+  script:
+    - apk add valgrind
+    - make
