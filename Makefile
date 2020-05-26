@@ -1,7 +1,7 @@
 CFLAGS = -g -O3 -Wall -march=native -DDEBUG
 LDFLAGS = -lviterbi -L. -Wl,-rpath,.
 
-TARGET = viterbi
+TARGET = predict
 SHARED_OBJECTS = model.o ptr.o viterbi.o
 OBJECTS = main.o $(SHARED_OBJECTS)
 HEADER_DEPS = $(OBJECTS:.o=.d)
@@ -15,7 +15,8 @@ leak-check : $(TARGET)
 run : $(TARGET)
 	./$<
 
-viterbi : main.o | libviterbi.so
+$(TARGET) : main.o | libviterbi.so
+	$(CC) $(LDFLAGS) -o $@ $^
 
 libviterbi.so : $(SHARED_OBJECTS)
 	$(CC) -shared -lm -o $@ $^
