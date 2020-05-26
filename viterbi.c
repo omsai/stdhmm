@@ -4,6 +4,7 @@ Viterbi algorithm from Wikipedia rewritten from Python to C.
 Please follow GNU C coding standards https://www.gnu.org/prep/standards/
 */
 
+/* Alphabetize, unless there's a compelling reason. */
 #include <errno.h>		/* errno */
 #include <math.h>		/* log */
 #include <stdlib.h>		/* malloc */
