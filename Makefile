@@ -29,4 +29,4 @@ endif
 
 .PHONY : clean
 clean :
-	rm -f $(TARGET) *.o *.so *.d
+	rm -f $(TARGET) *.o *.so
