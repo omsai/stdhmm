@@ -2,7 +2,7 @@ CFLAGS = -g -DDEBUG
 
 TARGET = viterbi
 SOURCE = $(TARGET:=.c)
-VALGRIND = valgrind --leak-check=full --error-exitcode=1
+VALGRIND = valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1
 
 .PHONY : leak-check
 leak-check : $(TARGET)
