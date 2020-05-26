@@ -1,5 +1,5 @@
 /*
-Viterbi algorithm with optimizations for TSS HMM.
+Viterbi algorithm from Wikipedia rewritten from Python to C.
 
 Please follow GNU C coding standards https://www.gnu.org/prep/standards/
 */
