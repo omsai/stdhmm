@@ -18,7 +18,7 @@ ARTIFACTS_NORMAL = $(PREDICT) $(OBJECTS_ALL) $(SHARED_OBJECT)
 ifeq "$(MAKECMDGOALS)" "valgrind"
 CFLAGS += -DDEBUG -USILENT
 endif
-VALGRIND = valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1
+VALGRIND = valgrind --leak-check=full
 
 # Test suite using libcheck.
 
@@ -29,7 +29,8 @@ CFLAGS += -DHIDE_ERRORS $(CFLAGS_COVERAGE)
 LDFLAGS += $(LDFLAGS_COVERAGE)
 endif
 TESTS = tests
-OBJECTS_TEST = test_main.o test_model.o test_ptr.o test_viterbi.o
+SOURCES_TEST = tests.c
+OBJECTS_TEST = tests.o
 CFLAGS_CHECK = $(shell pkg-config --cflags check)
 LDFLAGS_CHECK = $(shell pkg-config --libs check)
 RPATH_CHECK = -Wl,-rpath,$(shell pkg-config --variable=libdir check)
@@ -39,7 +40,8 @@ COVERAGE = $(COVERAGE_SOURCES:=.gcda)
 COVERAGE_REPORTS = $(COVERAGE_SOURCES:=.c.gcov)
 ARTIFACTS_COVERAGE = \
 	$(COVERAGE_SOURCES:=.gcno) \
-	$(COVERAGE)
+	$(COVERAGE) \
+	$(COVERAGE_REPORTS)
 
 $(SHARED_OBJECT) : $(OBJECTS)
 	$(CC) -shared -lm $(LDFLAGS_COVERAGE) -o $@ $^
@@ -64,7 +66,7 @@ endif
 
 .PHONY : valgrind
 valgrind : $(PREDICT)
-	$(VALGRIND) ./$<
+	$(VALGRIND) --show-leak-kinds=all --error-exitcode=1 ./$<
 
 # Test suite.
 
@@ -72,11 +74,12 @@ valgrind : $(PREDICT)
 check : $(TESTS)
 	./$<
 
-$(TESTS) : $(OBJECTS_TEST) | $(SHARED_OBJECT)
-	$(CC) $(LDFLAGS) $(LDFLAGS_CHECK) $(RPATH_CHECK) -o $@ $^
+.PHONY : check-valgrind
+check-valgrind : $(TESTS)
+	$(VALGRIND) --suppressions=check.supp ./$< || true
 
-$(OBJECTS_TEST) : test_%.o : test_%.c
-	$(CC) $(CFLAGS_CHECK) -c -o $@ $^
+$(TESTS) : $(SOURCES_TEST) | $(SHARED_OBJECT)
+	$(CC) $(CFLAGS_CHECK) $(LDFLAGS) $(LDFLAGS_CHECK) $(RPATH_CHECK) -o $@ $^
 
 # Coverage.
 
