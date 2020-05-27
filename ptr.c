@@ -9,9 +9,11 @@
 void
 check_ptr(void* ptr, const char* name) {
   if (ptr == NULL) {
+#ifndef HIDE_ERRORS
     int err = errno;
     printf("Error  : Failed to allocate memory for %s\nReason : %s\n",
 	   name, strerror(err));
-    exit(1);
+#endif	/* HIDE_ERRORS */
+    exit(EXIT_FAILURE);
   }
 }

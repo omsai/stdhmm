@@ -1,5 +1,10 @@
 test:
   script:
     - apt -y update
-    - apt -y install valgrind
+    - apt -y install valgrind check
+    - make header-deps
     - make -j
+    - make clean
+    - make -j valgrind
+    - make clean
+    - make -j check

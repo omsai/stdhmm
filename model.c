@@ -103,8 +103,10 @@ model_validate(model_t* hmm)
       sum += exp(hmm->trans[from][to]);
     if (sum != 1) {
       is_valid = 0;
+#ifndef HIDE_ERRORS
       printf("Error: Transition probabilities for "
 	     "state %d sum to %.7f instead of 1!\n", from, sum);
+#endif /* HIDE_ERRORS */
     }
   }
 
@@ -114,8 +116,10 @@ model_validate(model_t* hmm)
       sum += exp(hmm->emis[state][obs]);
     if (sum != 1) {
       is_valid = 0;
+#ifndef HIDE_ERRORS
       printf("Error: Emission probabilities for "
 	     "state %d sum to %.7f instead of 1!\n", state, sum);
+#endif /* HIDE_ERRORS */
     }
   }
 
@@ -125,7 +129,9 @@ model_validate(model_t* hmm)
   }
   if (sum != 1) {
     is_valid = 0;
+#ifndef HIDE_ERRORS
     printf("Error: Starting probabilities sum to %.7f instead of 1!\n", sum);
+#endif /* HIDE_ERRORS */
   }
 
   /* Return 0 if valid or 1 if not. */

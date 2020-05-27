@@ -27,7 +27,7 @@ main() {
   ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
   if (ret != 0) {
     printf("Error: Invalid model!\n");
-    exit(1);
+    exit(EXIT_FAILURE);
   }
 
   size_t len = 3;
