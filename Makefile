@@ -9,7 +9,6 @@ SHARED_OBJECT = libviterbi.so
 OBJECTS = model.o ptr.o viterbi.o
 OBJECT_MAIN = main.o
 OBJECTS_ALL = $(OBJECT_MAIN) $(OBJECTS)
-HEADER_DEPS = $(OBJECTS_ALL:.o=.d)
 PREDICT = predict
 ARTIFACTS_NORMAL = $(PREDICT) $(OBJECTS_ALL) $(SHARED_OBJECT)
 
@@ -42,6 +41,10 @@ ARTIFACTS_COVERAGE = \
 	$(COVERAGE_SOURCES:=.gcno) \
 	$(COVERAGE) \
 	$(COVERAGE_REPORTS)
+
+# Automatic header dependencies.
+
+HEADER_DEPS = $(OBJECTS_ALL:.o=.d) $(OBJECTS_TEST:.o=.d)
 
 $(SHARED_OBJECT) : $(OBJECTS)
 	$(CC) -shared -lm $(LDFLAGS_COVERAGE) -o $@ $^
