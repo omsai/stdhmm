@@ -156,13 +156,22 @@ START_TEST(viterbi_calculates_fever_model_hidden_states)
   observations[2] = DIZZY;
   viterbi(hidden_states, observations, model, len);
 
+  ck_assert_int_eq(hidden_states[0], HEALTHY);
+  ck_assert_int_eq(hidden_states[1], HEALTHY);
+  ck_assert_int_eq(hidden_states[2], FEVER);
+
+  free(observations);
+  free(hidden_states);
   free(model);
+  observations = NULL;
+  hidden_states = NULL;
   model = NULL;
 }
 END_TEST
 
 /* viterbi.c : internal API */
 
+double get_trellis_log_prob(trellis_t* trellis, size_t i, model_n_t state);
 void trellis_init(trellis_t** trellis, model_n_t n_states, size_t len);
 void viterbi_fill_trellis(trellis_t* trellis, int* obs, model_t* hmm,
 			  size_t len);
@@ -191,9 +200,27 @@ START_TEST(trellis_calculates_fever_model_probabilities)
   observations[0] = NORMAL;
   observations[1] = COLD;
   observations[2] = DIZZY;
-  viterbi(hidden_states, observations, model, len);
 
+  trellis_t* trellis = NULL;
+  trellis_init(&trellis, get_n_states(model), len);
+  ck_assert_ptr_nonnull(trellis);
+
+  viterbi_fill_trellis(trellis, observations, model, len);
+  ck_assert_double_eq_tol(get_trellis_log_prob(trellis, 0, HEALTHY), -1.2039728, 1e-7);
+  ck_assert_double_eq_tol(get_trellis_log_prob(trellis, 0, FEVER),   -3.2188758, 1e-7);
+  ck_assert_double_eq_tol(get_trellis_log_prob(trellis, 1, HEALTHY), -2.4769385, 1e-7);
+  ck_assert_double_eq_tol(get_trellis_log_prob(trellis, 1, FEVER),   -3.6119184, 1e-7);
+  ck_assert_double_eq_tol(get_trellis_log_prob(trellis, 2, HEALTHY), -5.1361985, 1e-7);
+  ck_assert_double_eq_tol(get_trellis_log_prob(trellis, 2, FEVER),   -4.1917369, 1e-7);
+
+  trellis_destroy(&trellis);
+  ck_assert_ptr_null(trellis);
+
+  free(observations);
+  free(hidden_states);
   free(model);
+  observations = NULL;
+  hidden_states = NULL;
   model = NULL;
 }
 END_TEST

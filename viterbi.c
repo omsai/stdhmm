@@ -57,6 +57,12 @@ void trellis_destroy(trellis_t** trellis)
 #endif  /* DEBUG */
 }
 
+double
+get_trellis_log_prob(trellis_t* trellis, size_t i, model_n_t state)
+{
+  return trellis->nodes[i][state].log_prob;
+}
+
 void
 viterbi_fill_trellis(trellis_t* trellis, int* obs, model_t* hmm, size_t len)
 {
