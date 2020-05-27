@@ -1,7 +1,8 @@
+image: fedora:rawhide
+
 test:
   script:
-    - apt -y update
-    - apt -y install valgrind check
+    - dnf -y install make gcc valgrind check-devel
     - make header-deps
     - make -j
     - make clean

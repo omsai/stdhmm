@@ -1,6 +1,6 @@
 # Common flags.
 
-CFLAGS = -g -O3 -Wall -march=native -DSILENT
+CFLAGS = -g -O3 -fPIC -Wall -march=native -DSILENT
 LDFLAGS = -lviterbi -L. -Wl,-rpath,.
 
 # Standard build.
