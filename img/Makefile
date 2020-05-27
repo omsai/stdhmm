@@ -1,12 +1,13 @@
 TARGET = logo.png
+LATEXMK = latexmk -silent
 
 $(TARGET) : %.png : %.pdf
 	convert $< $@
 
 %.pdf : %.tex
-	latexmk -pdf $<
+	$(LATEXMK) -pdf $<
 
 .PHONY : clean
 clean :
-	latexmk -C
+	$(LATEXMK) -C
 	rm -f $(TARGET)
