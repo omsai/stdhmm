@@ -30,7 +30,7 @@ endif
 TESTS = tests
 SOURCES_TEST = tests.c
 OBJECTS_TEST = tests.o
-CFLAGS_CHECK = $(shell pkg-config --cflags check)
+CFLAGS_CHECK = $(shell pkg-config --cflags check) -Wall
 LDFLAGS_CHECK = $(shell pkg-config --libs check)
 RPATH_CHECK = -Wl,-rpath,$(shell pkg-config --variable=libdir check)
 ARTIFACTS_TEST = $(TESTS) $(OBJECTS_TEST)
