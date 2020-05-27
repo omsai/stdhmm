@@ -225,7 +225,7 @@ int main()
   TCase* case_trellis = tcase_create("trellis");
   tcase_add_test(case_trellis, trellis_calculates_fever_model_probabilities);
   suite_add_tcase(suite_viterbi, case_trellis);
-  
+
   SRunner* runner = srunner_create(suite_empty);
   srunner_add_suite(runner, suite_ptr);
   srunner_add_suite(runner, suite_model);
@@ -234,6 +234,6 @@ int main()
   srunner_run_all(runner, CK_NORMAL);
   int n_failed = srunner_ntests_failed(runner);
   srunner_free(runner);
-  
+
   return n_failed == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
