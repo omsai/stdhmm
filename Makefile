@@ -46,8 +46,12 @@ ARTIFACTS_COVERAGE = \
 
 HEADER_DEPS = $(OBJECTS_ALL:.o=.d) $(OBJECTS_TEST:.o=.d)
 
+# Build libviterbi.so shared library.
+
 $(SHARED_OBJECT) : $(OBJECTS)
 	$(CC) -shared -lm $(LDFLAGS_COVERAGE) -o $@ $^
+
+# Build predict test program.
 
 $(PREDICT) : $(OBJECT_MAIN) | $(SHARED_OBJECT)
 	$(CC) $(LDFLAGS) -o $@ $^
