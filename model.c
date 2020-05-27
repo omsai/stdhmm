@@ -61,7 +61,10 @@ model_init(model_t** hmm,
   printf("Initialized hmm.\n");
 #endif  /* DEBUG */
 
-  return model_validate(*hmm);
+  int ret = model_validate(*hmm);
+  if (ret != 0)
+    model_destroy(hmm);
+  return ret;
 }
 
 void model_destroy(model_t** hmm)
