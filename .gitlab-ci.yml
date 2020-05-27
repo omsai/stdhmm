@@ -2,10 +2,12 @@ image: fedora:rawhide
 
 test:
   script:
-    - dnf -y install make gcc valgrind check-devel
+    - dnf -y install make gcc valgrind check-devel gcovr
     - make header-deps
     - make -j
     - make clean
     - make -j valgrind
     - make clean
     - make -j check
+    - make coverage
+  coverage: '/lines: \d+\.\d+/'

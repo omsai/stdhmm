@@ -1,4 +1,7 @@
+*.c.gcov
 *.d
+*.gcda
+*.gcno
 *.o
 *.so
 img/logo.aux

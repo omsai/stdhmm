@@ -23,23 +23,31 @@ VALGRIND = valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1
 # Test suite using libcheck.
 
 ifeq "$(MAKECMDGOALS)" "check"
-CFLAGS += -DHIDE_ERRORS
+CFLAGS_COVERAGE = -fprofile-arcs -ftest-coverage
+LDFLAGS_COVERAGE = -lgcov -fprofile-arcs
+CFLAGS += -DHIDE_ERRORS $(CFLAGS_COVERAGE)
+LDFLAGS += $(LDFLAGS_COVERAGE)
 endif
 TESTS = tests
-TEST_OBJECTS = test_main.o test_model.o test_ptr.o test_viterbi.o
+OBJECTS_TEST = test_main.o test_model.o test_ptr.o test_viterbi.o
 CFLAGS_CHECK = $(shell pkg-config --cflags check)
 LDFLAGS_CHECK = $(shell pkg-config --libs check)
 RPATH_CHECK = -Wl,-rpath,$(shell pkg-config --variable=libdir check)
-ARTIFACTS_TEST = $(TESTS) $(TEST_OBJECTS)
+ARTIFACTS_TEST = $(TESTS) $(OBJECTS_TEST)
+COVERAGE_SOURCES = $(OBJECTS:.o=)
+COVERAGE = $(COVERAGE_SOURCES:=.gcda)
+COVERAGE_REPORTS = $(COVERAGE_SOURCES:=.c.gcov)
+ARTIFACTS_COVERAGE = \
+	$(COVERAGE_SOURCES:=.gcno) \
+	$(COVERAGE)
 
 $(SHARED_OBJECT) : $(OBJECTS)
-	$(CC) -shared -lm -o $@ $^
+	$(CC) -shared -lm $(LDFLAGS_COVERAGE) -o $@ $^
 
 $(PREDICT) : $(OBJECT_MAIN) | $(SHARED_OBJECT)
 	$(CC) $(LDFLAGS) -o $@ $^
 
 $(OBJECTS_ALL) : %.o :  %.c
-
 
 # Automatic headers dependencies.
 
@@ -64,14 +72,21 @@ valgrind : $(PREDICT)
 check : $(TESTS)
 	./$<
 
-$(TESTS) : $(TEST_OBJECTS) | $(SHARED_OBJECT)
+$(TESTS) : $(OBJECTS_TEST) | $(SHARED_OBJECT)
 	$(CC) $(LDFLAGS) $(LDFLAGS_CHECK) $(RPATH_CHECK) -o $@ $^
 
-$(TEST_OBJECTS) : test_%.o : test_%.c
+$(OBJECTS_TEST) : test_%.o : test_%.c
 	$(CC) $(CFLAGS_CHECK) -c -o $@ $^
+
+# Coverage.
+
+.PHONY : coverage
+coverage : $(COVERAGE_REPORTS)
+$(COVERAGE_REPORTS) : %.c.gcov : %.gcda
+	gcovr --keep --print-summary
 
 # Clean.
 
 .PHONY : clean
 clean :
-	rm -f $(ARTIFACTS_NORMAL) $(ARTIFACTS_TEST)
+	rm -f $(ARTIFACTS_NORMAL) $(ARTIFACTS_TEST) $(ARTIFACTS_COVERAGE)
