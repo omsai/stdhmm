@@ -34,10 +34,6 @@ trellis_init(trellis_t** trellis, model_n_t n_states, size_t len)
     (*trellis)->nodes[i] = malloc(sizeof(trellis_node_t) * n_states);
     check_ptr((*trellis)->nodes[i], "nodes");
   }
-
-#ifdef DEBUG
-  printf("Initialized trellis.\n");
-#endif  /* DEBUG */
 }
 
 void
@@ -52,17 +48,35 @@ trellis_destroy(trellis_t** trellis)
 
   free((*trellis));
   *trellis = NULL;
-
-#ifdef DEBUG
-  printf("Freed trellis.\n");
-#endif  /* DEBUG */
 }
+
+/* Begin internal API for tests. */
 
 double
 trlp(trellis_t* trellis, size_t i, model_n_t state)
 {
   return trellis->nodes[i][state].log_prob;
 }
+
+void
+print_trellis(trellis_t* trellis)
+{
+  fprintf(stderr, "Trellis populated with:\n i  ");
+  for (model_n_t state = 0; state < trellis->n_states; ++state)
+    fprintf(stderr, " %8d         ", state);
+  fprintf(stderr, "\n");
+
+  for (size_t i = 0; i < trellis->len; ++i) {
+    fprintf(stderr, "%2zu  ", i);
+    for (model_n_t state = 0; state < trellis->n_states; ++state)
+      fprintf(stderr, "[%2d, %9.5f ]  ",
+	      trellis->nodes[i][state].prev,
+	      trellis->nodes[i][state].log_prob);
+    fprintf(stderr, "\n");
+  }
+}
+
+/* End internal API for tests. */
 
 void
 viterbi_fill_trellis(trellis_t* trellis, int* obs, model_t* hmm, size_t len)
@@ -98,14 +112,6 @@ viterbi_fill_trellis(trellis_t* trellis, int* obs, model_t* hmm, size_t len)
 							     obs[i]));
     }
   }
-#ifdef DEBUG
-  printf("Trellis populated with:\n");
-  for (size_t i = 0; i < len; ++i)
-    for (model_n_t state = 0; state < get_n_states(hmm); ++state)
-      printf("  i = %zu, state_prev = %+d, state = %d, log_prob = %.7f\n",
-	     i, trellis->nodes[i][state].prev, state,
-	     trellis->nodes[i][state].log_prob);
-#endif	/* DEBUG */
 }
 
 void

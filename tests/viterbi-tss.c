@@ -7,6 +7,14 @@
 #include "model.h"		/* model_t */
 #include "viterbi.h"		/* viterbi */
 
+void trellis_init(trellis_t** trellis, model_n_t n_states, size_t len);
+void viterbi_fill_trellis(trellis_t* trellis, int* obs, model_t* hmm,
+			  size_t len);
+void print_trellis(trellis_t* trellis);
+void viterbi_choose_path(int* ret, trellis_t* trellis, model_n_t n_states,
+			 size_t len);
+void trellis_destroy(trellis_t** trellis);
+
 int
 main() {
   /* See https://gitlab.com/coregenomics/evolength/-/blob/master/R/models.R */
@@ -108,7 +116,12 @@ main() {
 
   int* hidden_states = malloc(sizeof(int[len]));
   assert(hidden_states != NULL);
-  viterbi(hidden_states, observations, model, len);
+  trellis_t* trellis = NULL;
+  trellis_init(&trellis, N_STATES, len);
+  assert(trellis != NULL);
+  viterbi_fill_trellis(trellis, observations, model, len);
+  print_trellis(trellis);
+  viterbi_choose_path(hidden_states, trellis, N_STATES, len);
 
   /* These hidden states were calculated from the RcppHMM mentioned in the
      observations URLs and git commit ID above. */
@@ -138,6 +151,7 @@ main() {
     for (int state = 0; state < N_STATES; ++state)
       assert(hidden_states[i] == expected_states[i]);
 
+  trellis_destroy(&trellis);
   free(observations);
   free(hidden_states);
   model_destroy(&model);
