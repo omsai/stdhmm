@@ -8,6 +8,9 @@
 
 /* Hidden Markov model. */
 
+/* Use 1.0 for NA value because it's out of log range (-Inf, 0].  */
+const double NULL_PROB = 1.0;
+
 struct model_st {
   model_n_t n_states;
   model_n_t n_obs;
@@ -100,7 +103,8 @@ model_validate(model_t* hmm)
   for (model_n_t from = 0; from < hmm->n_states; ++from) {
     double sum = 0;
     for (model_n_t to = 0; to < hmm->n_states; ++to)
-      sum += exp(hmm->trans[from][to]);
+      if (hmm->trans[from][to] != NULL_PROB)
+	sum += exp(hmm->trans[from][to]);
     if (sum != 1) {
       is_valid = 0;
 #ifndef HIDE_ERRORS
@@ -113,7 +117,8 @@ model_validate(model_t* hmm)
   for (model_n_t state = 0; state < hmm->n_states; ++state) {
     double sum = 0;
     for (model_n_t obs = 0; obs < hmm->n_obs; ++obs)
-      sum += exp(hmm->emis[state][obs]);
+      if (hmm->emis[state][obs] != NULL_PROB)
+	sum += exp(hmm->emis[state][obs]);
     if (sum != 1) {
       is_valid = 0;
 #ifndef HIDE_ERRORS
@@ -125,7 +130,8 @@ model_validate(model_t* hmm)
 
   double sum = 0;
   for (model_n_t state = 0; state < hmm->n_states; ++state) {
-    sum += exp(hmm->start[state]);
+    if (hmm->start[state] != NULL_PROB)
+      sum += exp(hmm->start[state]);
   }
   if (sum != 1) {
     is_valid = 0;

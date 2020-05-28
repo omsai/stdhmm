@@ -1,6 +1,6 @@
 # Common flags.
 
-CFLAGS = -g -O3 -fPIC -Wall -march=native -DSILENT
+CFLAGS = -g3 -O3 -fPIC -Wall -march=native -DSILENT
 LDFLAGS = -lviterbi -L. -Wl,-rpath,.
 
 # Standard build.
@@ -30,8 +30,8 @@ endif
 TESTS = tests
 SOURCES_TEST = tests.c
 OBJECTS_TEST = tests.o
-CFLAGS_CHECK = $(shell pkg-config --cflags check) -Wall
-LDFLAGS_CHECK = $(shell pkg-config --libs check)
+CFLAGS_CHECK = $(shell pkg-config --cflags check) -g -Og -Wall
+LDFLAGS_CHECK = $(shell pkg-config --libs check) -lm
 RPATH_CHECK = -Wl,-rpath,$(shell pkg-config --variable=libdir check)
 ARTIFACTS_TEST = $(TESTS) $(OBJECTS_TEST)
 COVERAGE_SOURCES = $(OBJECTS:.o=)
