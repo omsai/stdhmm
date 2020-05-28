@@ -2,7 +2,7 @@ image: fedora:rawhide
 
 test:
   script:
-    - dnf -y install make meson gcc valgrind gcovr
+    - dnf -qy install make meson gcc valgrind lcov
     # R build using make.
     - make
     - make clean
