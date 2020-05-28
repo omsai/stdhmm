@@ -2,7 +2,9 @@ image: fedora:rawhide
 
 test:
   script:
-    - dnf -qy install make meson gcc valgrind lcov
+    - dnf -qy install make meson gcc valgrind python3-pip
+    # Workaround gcovr 4.2 bug: https://github.com/gcovr/gcovr/issues/364
+    - pip install -qq gcovr==4.1
     # R build using make.
     - make
     - make clean
