@@ -52,7 +52,7 @@ test('trellis calculates fever model probabilities',
 
 test('viterbi decodes fever model',
      executable(
-       'vtierbi-fever',
+       'viterbi-fever',
        'viterbi-fever.c',
        link_with : libviterbi,
        include_directories : inc),
@@ -60,7 +60,7 @@ test('viterbi decodes fever model',
 
 test('viterbi decodes tss model',
      executable(
-       'vtierbi-tss',
+       'viterbi-tss',
        'viterbi-tss.c',
        link_with : libviterbi,
        dependencies : libm,
