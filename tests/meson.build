@@ -44,6 +44,7 @@ test('trellis calculates fever model probabilities',
        'trellis-fever',
        'trellis-fever.c',
        link_with : libviterbi,
+       dependencies : libm,
        include_directories : inc),
      suite : 'viterbi')
 

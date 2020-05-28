@@ -55,15 +55,14 @@ main() {
   for (size_t i = 0; i < len; ++i)
     for (int state = HEALTHY; state < N_STATES; ++state)
       fprintf(stderr, "%2zu : %d -> %8.5f [%9.5f ]\n",
-	      i, observations[i], trlp(trellis, i, state), expected[i][state]);
-
-  /* FIXME: Skip failing test for now. */
-  return 77;
+	      i, observations[i],
+	      expm1(trlp(trellis, i, state)),
+	      expected[i][state]);
   
   const double tol = 1e-7;
   for (size_t i = 0; i < len; ++i)
     for (int state = HEALTHY; state < N_STATES; ++state)
-      assert(fabs(trlp(trellis, i, state) - expected[i][state]) < tol);
+      assert(fabs(expm1(trlp(trellis, i, state)) - expected[i][state]) < tol);
 
   trellis_destroy(&trellis);
   assert(trellis == NULL);
