@@ -2,12 +2,24 @@ image: fedora:rawhide
 
 test:
   script:
-    - dnf -y install make gcc valgrind check-devel gcovr
-    - make header-deps
-    - make -j
+    - dnf -y install make meson gcc valgrind gcovr
+    # R build using make.
+    - make
     - make clean
-    - make -j valgrind
-    - make clean
-    - make -j check
-    - make coverage
-  coverage: '/lines: \d+\.\d+/'
+    # R build using meson and ninja.
+    - meson build-release
+    - pushd build-release/
+    - ninja -v libviterbi.so
+    - ninja -v -t clean
+    - popd
+    # Run tests.
+    - meson -Db_coverage=true build-devel
+    - pushd build-devel/
+    # Valgrind will fail on skipped tests.
+    # - valgrind="valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1"
+    # - meson test --wrap="$valgrind"
+    - meson test
+    - ninja coverage-text
+    - cat meson-logs/coverage.txt
+    - awk '/^TOTAL/ {print "Coverage:", $NF}' meson-logs/coverage.txt
+  coverage: '/Coverage: \d+/'

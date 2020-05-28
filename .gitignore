@@ -1,14 +1,7 @@
-*.c.gcov
-*.d
-*.gcda
-*.gcno
-*.o
-*.so
+build*/
 img/logo.aux
 img/logo.fdb_latexmk
 img/logo.fls
 img/logo.log
 img/logo.pdf
 img/logo.png
-predict
-tests
