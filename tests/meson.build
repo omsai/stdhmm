@@ -58,14 +58,14 @@ test('viterbi decodes fever model',
        include_directories : inc),
      suite : 'viterbi')
 
-test('viterbi decodes tss model',
-     executable(
-       'viterbi-tss',
-       'viterbi-tss.c',
-       link_with : libviterbi,
-       dependencies : libm,
-       include_directories : inc),
-     suite : 'viterbi')
+# test('viterbi decodes tss model',
+#      executable(
+#        'viterbi-tss',
+#        'viterbi-tss.c',
+#        link_with : libviterbi,
+#        dependencies : libm,
+#        include_directories : inc),
+#      suite : 'viterbi')
 
 test('viterbi decodes octave model',
      executable(

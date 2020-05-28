@@ -17,10 +17,8 @@ test:
     # Run tests.
     - meson -Db_coverage=true build-devel
     - pushd build-devel/
-    # Valgrind will fail on skipped tests.
-    # - valgrind="valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1"
-    # - meson test --wrap="$valgrind"
-    - meson test
+    - valgrind="valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1"
+    - meson test --wrap="$valgrind"
     - ninja coverage-text
     - cat meson-logs/coverage.txt
     - awk '/^TOTAL/ {print "Coverage:", $NF}' meson-logs/coverage.txt

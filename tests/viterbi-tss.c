@@ -132,8 +132,7 @@ main() {
     fprintf(stderr, "%2zu : %d -> %3d   [ %3d  ]\n",
 	    i, observations[i], hidden_states[i], expected_states[i]);
 
-  /* FIXME: Skip failing test for now. */
-  return 77;
+  fflush(stderr);
   
   for (size_t i = 0; i < len; ++i)
     for (int state = 0; state < N_STATES; ++state)
