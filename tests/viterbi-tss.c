@@ -1,6 +1,5 @@
 /* Alphabetize, unless there's a compelling reason. */
 #include <assert.h>		/* assert */
-#include <math.h>		/* log1p */
 #include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* malloc, free */
 
@@ -34,29 +33,29 @@ main() {
   */
   double trans[N_STATES * N_STATES];
   for (int i = 0; i < N_STATES * N_STATES; ++i)
-    trans[i] = log1p(0.0);
+    trans[i] = 0.0;
   /* Background to TSS transitions. */
-  trans[B  * N_STATES + B ] = log1p(0.990);
-  trans[B  * N_STATES + N1] = log1p(0.005);
-  trans[B  * N_STATES + P1] = log1p(0.005);
+  trans[B  * N_STATES + B ] = 0.990;
+  trans[B  * N_STATES + N1] = 0.005;
+  trans[B  * N_STATES + P1] = 0.005;
   /* Non-peaked TSS transitions. */
-  trans[N1 * N_STATES + N2] = log1p(1.0);
-  trans[N2 * N_STATES + N2] = log1p(0.5);
-  trans[N2 * N_STATES + N3] = log1p(0.5);
-  trans[N3 * N_STATES + B ] = log1p(1.0);
+  trans[N1 * N_STATES + N2] = 1.0;
+  trans[N2 * N_STATES + N2] = 0.5;
+  trans[N2 * N_STATES + N3] = 0.5;
+  trans[N3 * N_STATES + B ] = 1.0;
   /* Peaked TSS transitions. */
-  trans[P1 * N_STATES + P1] = log1p(0.5);
-  trans[P1 * N_STATES + P2] = log1p(0.5);
-  trans[P2 * N_STATES + P1] = log1p(0.45);
-  trans[P2 * N_STATES + P2] = log1p(0.10);
-  trans[P2 * N_STATES + P3] = log1p(0.45);
-  trans[P3 * N_STATES + P3] = log1p(0.5);
-  trans[P3 * N_STATES + B ] = log1p(0.5);
+  trans[P1 * N_STATES + P1] = 0.5;
+  trans[P1 * N_STATES + P2] = 0.5;
+  trans[P2 * N_STATES + P1] = 0.45;
+  trans[P2 * N_STATES + P2] = 0.10;
+  trans[P2 * N_STATES + P3] = 0.45;
+  trans[P3 * N_STATES + P3] = 0.5;
+  trans[P3 * N_STATES + B ] = 0.5;
 
   fprintf(stderr, "Sparse transition matrix:\n");
   for (int i = 0; i < N_STATES; ++i) {
     for (int j = 0; j < N_STATES; ++j) {
-      double value = expm1(trans[i * N_STATES + j]);
+      double value = trans[i * N_STATES + j];
       value != 0.0 ?
 	fprintf(stderr, "%.3f ", value) :
 	fprintf(stderr, "      ");
@@ -67,23 +66,22 @@ main() {
 
   /* Dense emission matrix. */
   double emis[N_STATES * N_OBS] =
-    {/* NO_SIGNAL, ENRICHED, DEPLETED */
-     log1p(0.90), log1p(0.05), log1p(0.05), /* B  */
-     log1p(0.09), log1p(0.90), log1p(0.01), /* N1 */
-     log1p(0.09), log1p(0.90), log1p(0.01), /* N2 */
-     log1p(0.09), log1p(0.90), log1p(0.01), /* N3 */
-     log1p(0.10), log1p(0.45), log1p(0.45), /* P1 */
-     log1p(0.10), log1p(0.45), log1p(0.45), /* P2 */
-     log1p(0.10), log1p(0.45), log1p(0.45)  /* P3 */
+    {/*  NO_SIGNAL, ENRICHED, DEPLETED */
+     /* B  */ 0.90,     0.05,     0.05,
+     /* N1 */ 0.09,     0.90,     0.01,
+     /* N2 */ 0.09,     0.90,     0.01,
+     /* N3 */ 0.09,     0.90,     0.01,
+     /* P1 */ 0.10,     0.45,     0.45,
+     /* P2 */ 0.10,     0.45,     0.45,
+     /* P3 */ 0.10,     0.45,     0.45
     };
 
   fprintf(stderr, "Dense emission matrix:\n");
   for (int i = 0; i < N_STATES; ++i) {
     for (int j = 0; j < N_OBS; ++j) {
-      double value = expm1(emis[i * N_OBS + j]);
+      double value = emis[i * N_OBS + j];
       value != 0.0 ?
-	fprintf(stderr, "%.3f ", value) :
-	fprintf(stderr, "      ");
+	fprintf(stderr, "%.3f ", value) : fprintf(stderr, "      ");
     }
     fprintf(stderr, "\n");
   }
@@ -92,8 +90,8 @@ main() {
   /* Sparse start values. */
   double start[N_STATES];
   for (int i = 0; i < N_STATES; ++i)
-    start[i] = log1p(0.0);
-  start[B] = log1p(1.00);
+    start[i] = 0.0;
+  start[B] = 1.0;
 
   model_t* model = NULL;
   int ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
@@ -121,6 +119,7 @@ main() {
   assert(trellis != NULL);
   viterbi_fill_trellis(trellis, observations, model, len);
   print_trellis(trellis);
+  fprintf(stderr, "\n");
   viterbi_choose_path(hidden_states, trellis, N_STATES, len);
 
   /* These hidden states were calculated from the RcppHMM mentioned in the

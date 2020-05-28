@@ -1,6 +1,6 @@
 /* Alphabetize, unless there's a compelling reason. */
 #include <assert.h>		/* assert */
-#include <math.h>		/* log1p */
+#include <math.h>		/* fabs */
 #include <stdio.h>		/* printf */
 #include <stdlib.h>		/* malloc, free */
 
@@ -17,11 +17,11 @@ int
 main() {
   enum { NORMAL, COLD, DIZZY, N_OBS };
   enum { HEALTHY, FEVER, N_STATES };
-  const double trans[] = { log1p(0.7), log1p(0.3),
-			   log1p(0.4), log1p(0.6) };
-  const double emis[] = { log1p(0.5), log1p(0.4), log1p(0.1),
-			  log1p(0.1), log1p(0.3), log1p(0.6) };
-  const double start[] = { log1p(0.6), log1p(0.4) };
+  const double trans[] = { 0.7, 0.3,
+			   0.4, 0.6 };
+  const double emis[] = { 0.5, 0.4, 0.1,
+			  0.1, 0.3, 0.6 };
+  const double start[] = { 0.6, 0.4 };
   model_t* model = NULL;
   int ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
   assert(model != NULL);
@@ -45,9 +45,9 @@ main() {
   double expected[3][2] =
     {
      /* HEALTHY, FEVER */
-     {1.40000,  0.54000},
-     {4.71200,  3.05600},
-     {9.68144, 10.88096}
+     {-1.20397, -3.21888},
+     {-2.47694, -3.61192},
+     {-5.13620, -4.19174}
     };
   
   /* Assertions don't print actual values. */
@@ -56,13 +56,13 @@ main() {
     for (int state = HEALTHY; state < N_STATES; ++state)
       fprintf(stderr, "%2zu : %d -> %8.5f [%9.5f ]\n",
 	      i, observations[i],
-	      expm1(trlp(trellis, i, state)),
+	      trlp(trellis, i, state),
 	      expected[i][state]);
   
-  const double tol = 1e-7;
+  const double tol = 1e-5;
   for (size_t i = 0; i < len; ++i)
     for (int state = HEALTHY; state < N_STATES; ++state)
-      assert(fabs(expm1(trlp(trellis, i, state)) - expected[i][state]) < tol);
+      assert(fabs(trlp(trellis, i, state) - expected[i][state]) < tol);
 
   trellis_destroy(&trellis);
   assert(trellis == NULL);

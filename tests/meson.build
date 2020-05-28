@@ -44,7 +44,6 @@ test('trellis calculates fever model probs',
        'trellis-fever',
        'trellis-fever.c',
        link_with : libviterbi,
-       dependencies : libm,
        include_directories : inc),
      suite : 'viterbi')
 
@@ -65,8 +64,7 @@ test('viterbi decodes tss model',
        link_with : libviterbi,
        dependencies : libm,
        include_directories : inc),
-     suite : 'viterbi',
-     should_fail : true)
+     suite : 'viterbi')
 
 test('viterbi decodes octave model',
      executable(

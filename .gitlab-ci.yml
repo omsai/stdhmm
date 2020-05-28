@@ -17,7 +17,7 @@ test:
     # Run tests.
     - meson -Db_coverage=true build-devel
     - pushd build-devel/
-    - valgrind="valgrind --leak-check=full --show-leak-kinds=all"
+    - valgrind="valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1"
     - meson test --wrap="$valgrind"
     - ninja coverage-text
     - cat meson-logs/coverage.txt

@@ -5,7 +5,6 @@
    This highlights one of the limitations of our API; the observations and
    hidden states must be contiguous enumerations starting from 0! */
 #include <assert.h>		/* assert */
-#include <math.h>		/* log1p */
 #include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* malloc */
 
@@ -16,11 +15,11 @@ int
 main() {
   const int N_STATES = 2;
   const int N_OBS = 3;
-  const double trans[] = { log1p(0.8), log1p(0.2),
-			   log1p(0.4), log1p(0.6) };
-  const double emis[] = { log1p(0.2), log1p(0.4), log1p(0.4),
-			  log1p(0.7), log1p(0.2), log1p(0.1) };
-  const double start[] = { log1p(1.0), log1p(0.0) };
+  const double trans[] = { 0.8, 0.2,
+			   0.4, 0.6 };
+  const double emis[] = { 0.2, 0.4, 0.4,
+			  0.7, 0.2, 0.1 };
+  const double start[] = { 1.0, 0.0 };
   model_t* model = NULL;
   int ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
   assert(model != NULL);

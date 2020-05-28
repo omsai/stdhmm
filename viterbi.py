@@ -1,6 +1,6 @@
 """https://en.wikipedia.org/wiki/Viterbi_algorithm"""
 
-from math import expm1, inf, log1p
+from math import inf, log
 
 
 def viterbi(obs, states, start_p, trans_p, emit_p):  # noqa E501 pylint: disable=redefined-outer-name 
@@ -48,20 +48,20 @@ def dptable(table):
     """Print a table of steps from dictionary."""
     yield " " * 9 + " ".join(("%7d" % i) for i in range(len(table)))
     for state in table[0]:
-        yield "%7s: " % state + " ".join("%.5f" % expm1(v[state]["prob"])
+        yield "%7s: " % state + " ".join("%.5f" % v[state]["prob"]
                                          for v in table)
 
 
 if __name__ == "__main__":
     obs = ("normal", "cold", "dizzy")
     states = ("healthy", "fever")
-    prob_start = {"healthy": log1p(0.6), "fever": log1p(0.4)}
+    prob_start = {"healthy": log(0.6), "fever": log(0.4)}
     prob_trans = {
-        "healthy": {"healthy": log1p(0.7), "fever": log1p(0.3)},
-        "fever": {"healthy": log1p(0.4), "fever": log1p(0.6)},
+        "healthy": {"healthy": log(0.7), "fever": log(0.3)},
+        "fever": {"healthy": log(0.4), "fever": log(0.6)},
     }
     prob_emit = {
-        "healthy": {"normal": log1p(0.5), "cold": log1p(0.4), "dizzy": log1p(0.1)},
-        "fever": {"normal": log1p(0.1), "cold": log1p(0.3), "dizzy": log1p(0.6)},
+        "healthy": {"normal": log(0.5), "cold": log(0.4), "dizzy": log(0.1)},
+        "fever": {"normal": log(0.1), "cold": log(0.3), "dizzy": log(0.6)},
     }
     viterbi(obs, states, prob_start, prob_trans, prob_emit)

@@ -1,6 +1,5 @@
 /* Alphabetize, unless there's a compelling reason. */
 #include <assert.h>		/* assert */
-#include <math.h>		/* log1p */
 #include <stdlib.h>		/* malloc, free */
 
 #include "model.h"		/* model_t */
@@ -10,11 +9,11 @@ int
 main() {
   enum { NORMAL, COLD, DIZZY, N_OBS };
   enum { HEALTHY, FEVER, N_STATES };
-  const double trans[] = { log1p(0.7), log1p(0.3),
-			   log1p(0.4), log1p(0.6) };
-  const double emis[] = { log1p(0.5), log1p(0.4), log1p(0.1),
-			  log1p(0.1), log1p(0.3), log1p(0.6) };
-  const double start[] = { log1p(0.6), log1p(0.4) };
+  const double trans[] = { 0.7, 0.3,
+			   0.4, 0.6 };
+  const double emis[] = { 0.5, 0.4, 0.1,
+			  0.1, 0.3, 0.6 };
+  const double start[] = { 0.6, 0.4 };
   model_t* model = NULL;
   int ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
   assert(model != NULL);

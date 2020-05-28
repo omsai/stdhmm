@@ -1,5 +1,5 @@
 /* Alphabetize, unless there's a compelling reason. */
-#include <math.h>		/* expm1 */
+#include <math.h>		/* log, exp, fabs */
 #include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* malloc */
 
@@ -19,7 +19,53 @@ struct model_st {
   double* start;
 };
 
-int model_validate(model_t* hmm);
+/* Ensure probability rows sum to 1. */
+
+int
+valid_probs(const double trans[],
+	    const double emis[],
+	    const double start[],
+	    model_n_t n_states,
+	    model_n_t n_obs)
+{
+  const double tol = 1e-7;
+  int is_valid = 1;
+
+  for (model_n_t from = 0; from < n_states; ++from) {
+    double sum = 0;
+    for (model_n_t to = 0; to < n_states; ++to)
+      sum += trans[from * n_states + to];
+    if (fabs(sum - 1) > tol) {
+      is_valid = 0;
+      fprintf(stderr, "Error: Transition probabilities for "
+	      "state %d sum to %.7f instead of 1!\n", from, sum);
+    }
+  }
+
+  for (model_n_t state = 0; state < n_states; ++state) {
+    double sum = 0;
+    for (model_n_t obs = 0; obs < n_obs; ++obs)
+      sum += emis[state * n_obs + obs];
+    if (fabs(sum - 1) > tol) {
+      is_valid = 0;
+      fprintf(stderr, "Error: Emission probabilities for "
+	      "state %d sum to %.7f instead of 1!\n", state, sum);
+    }
+  }
+
+  double sum = 0;
+  for (model_n_t state = 0; state < n_states; ++state) {
+    sum += start[state];
+  }
+  if (fabs(sum - 1) > tol) {
+    is_valid = 0;
+    fprintf(stderr,
+	    "Error: Starting probabilities sum to %.7f instead of 1!\n", sum);
+  }
+
+  return is_valid;
+}
+
 int
 model_init(model_t** hmm,
 	   const double trans[],
@@ -28,11 +74,19 @@ model_init(model_t** hmm,
 	   const model_n_t n_states,
 	   const model_n_t n_obs)
 {
+  if (! valid_probs(trans, emis, start, n_states, n_obs))
+    return 1;
+
   *hmm = malloc(sizeof(model_t));
   check_ptr(hmm, "hmm");
 
   (*hmm)->n_states = n_states;
   (*hmm)->n_obs = n_obs;
+
+  /* Log transform probabilities to maintain numeric precision during long
+     series of multiplications.  And, yes, it turns out that taking log(0.0)
+     does not adversely affect the calculations from inspecting the trellis;
+     running viterbi using log1p() instead produces invalid results. */
 
   (*hmm)->trans = malloc(sizeof(double*) * n_states);
   check_ptr((*hmm)->trans, "trans");
@@ -40,7 +94,7 @@ model_init(model_t** hmm,
     (*hmm)->trans[from] = malloc(sizeof(double) * n_states);
     check_ptr((*hmm)->trans[from], "trans");
     for (model_n_t to = 0; to < n_states; ++to)
-      (*hmm)->trans[from][to] = trans[from * n_states + to];
+      (*hmm)->trans[from][to] = log(trans[from * n_states + to]);
   }
 
   (*hmm)->emis = malloc(sizeof(double*) * n_states);
@@ -49,18 +103,15 @@ model_init(model_t** hmm,
     (*hmm)->emis[state] = malloc(sizeof(double) * n_obs);
     check_ptr((*hmm)->emis[state], "emis");
     for (model_n_t obs = 0; obs < (*hmm)->n_obs; ++obs)
-      (*hmm)->emis[state][obs] = emis[state * n_obs + obs];
+      (*hmm)->emis[state][obs] = log(emis[state * n_obs + obs]);
   }
 
   (*hmm)->start = malloc(sizeof(double) * n_states);
   check_ptr((*hmm)->start, "start");
   for (model_n_t state = 0; state < (*hmm)->n_states; ++state)
-    (*hmm)->start[state] = start[state];
+    (*hmm)->start[state] = log(start[state]);
 
-  int ret = model_validate(*hmm);
-  if (ret != 0)
-    model_destroy(hmm);
-  return ret;
+  return 0;
 }
 
 void
@@ -83,48 +134,6 @@ model_destroy(model_t** hmm)
 
   free(*hmm);
   *hmm = NULL;
-}
-
-int
-model_validate(model_t* hmm)
-{
-  const double tol = 1e-7;
-  int is_valid = 1;
-  /* Ensure probability rows sum to 1. */
-  for (model_n_t from = 0; from < hmm->n_states; ++from) {
-    double sum = 0;
-    for (model_n_t to = 0; to < hmm->n_states; ++to)
-      sum += expm1(hmm->trans[from][to]);
-    if (fabs(sum - 1) > tol) {
-      is_valid = 0;
-      fprintf(stderr, "Error: Transition probabilities for "
-	      "state %d sum to %.7f instead of 1!\n", from, sum);
-    }
-  }
-
-  for (model_n_t state = 0; state < hmm->n_states; ++state) {
-    double sum = 0;
-    for (model_n_t obs = 0; obs < hmm->n_obs; ++obs)
-      sum += expm1(hmm->emis[state][obs]);
-    if (fabs(sum - 1) > tol) {
-      is_valid = 0;
-      fprintf(stderr, "Error: Emission probabilities for "
-	      "state %d sum to %.7f instead of 1!\n", state, sum);
-    }
-  }
-
-  double sum = 0;
-  for (model_n_t state = 0; state < hmm->n_states; ++state) {
-    sum += expm1(hmm->start[state]);
-  }
-  if (fabs(sum - 1) > tol) {
-    is_valid = 0;
-    fprintf(stderr,
-	    "Error: Starting probabilities sum to %.7f instead of 1!\n", sum);
-  }
-
-  /* Return 0 if valid or 1 if not. */
-  return ! is_valid;
 }
 
 model_n_t
