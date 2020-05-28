@@ -50,6 +50,7 @@ main() {
   for (size_t i = 0; i < len; ++i)
     assert(hidden_states[i] == expected[i]);
 
+  free(hidden_states);
   model_destroy(&model);
 
   return 0;
