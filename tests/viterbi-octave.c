@@ -40,7 +40,7 @@ main() {
       0 };
 
   /* Assertions don't print actual values. */
-  fprintf(stderr, "Trellis states\n i  obs  actual expected\n");
+  fprintf(stderr, "Hidden states\n i  obs  actual expected\n");
   for (size_t i = 0; i < len; ++i)
     fprintf(stderr, "%2zu : %d -> %3d   [ %3d  ]\n",
 	    i, observations[i],
