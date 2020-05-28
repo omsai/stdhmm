@@ -45,7 +45,7 @@ main() {
   trans[P3 * N_STATES + P3] = log1p(0.5);
   trans[P3 * N_STATES + B ] = log1p(0.5);
 
-  /* See what the implementation-specific log1p(0.0) does! */
+  fprintf(stderr, "Sparse transition matrix:\n");
   for (int i = 0; i < N_STATES; ++i) {
     for (int j = 0; j < N_STATES; ++j) {
       double value = expm1(trans[i * N_STATES + j]);
@@ -55,6 +55,7 @@ main() {
     }
     fprintf(stderr, "\n");
   }
+  fprintf(stderr, "\n");
 
   /* Dense emission matrix. */
   double emis[N_STATES * N_OBS] =
@@ -67,6 +68,18 @@ main() {
      log1p(0.10), log1p(0.45), log1p(0.45), /* P2 */
      log1p(0.10), log1p(0.45), log1p(0.45)  /* P3 */
     };
+
+  fprintf(stderr, "Dense emission matrix:\n");
+  for (int i = 0; i < N_STATES; ++i) {
+    for (int j = 0; j < N_OBS; ++j) {
+      double value = expm1(emis[i * N_OBS + j]);
+      value != 0.0 ?
+	fprintf(stderr, "%.3f ", value) :
+	fprintf(stderr, "      ");
+    }
+    fprintf(stderr, "\n");
+  }
+  fprintf(stderr, "\n");
 
   /* Sparse start values. */
   double start[N_STATES];
@@ -111,8 +124,12 @@ main() {
       P1, P2, P3, B, B, B, B, B, B, B,
       B, B, B };
 
+  fprintf(stderr, "Hidden states\n i  obs  actual expected\n");
   for (size_t i = 0; i < len; ++i)
-    fprintf(stderr, "%2zu : %d -> %d [%d]\n",
+    if (observations[i] != 0 &&
+	hidden_states[i] != 0 &&
+	expected_states[i] != 0)
+    fprintf(stderr, "%2zu : %d -> %3d   [ %3d  ]\n",
 	    i, observations[i], hidden_states[i], expected_states[i]);
 
   /* FIXME: Skip failing test for now. */
