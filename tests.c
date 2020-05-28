@@ -1,7 +1,7 @@
 #include <limits.h>		/* SIZE_MAX */
-#include <math.h>		/* log */
+#include <math.h>		/* log1p */
 #ifdef DEBUG
-#include <stdio.h>
+#include <stdio.h>		/* printf */
 #endif  /* DEBUG */
 #include <stdlib.h>		/* malloc, free, EXIT_SUCCESS, EXIT_FAILURE */
 
@@ -36,11 +36,11 @@ START_TEST(model_init_validates_all_probs)
   model_t* model = NULL;
   /* Rain-Dry, Low-High atmospheric pressure Markov model:
      https://cse.buffalo.edu/~jcorso/t/CSE555/files/lecture_hmm.pdf */
-  double trans[] = { log(0.3), log(0.7),
-		     log(0.2), log(0.8) };
-  double emis[] = { log(0.6), log(0.4),
-		    log(0.4), log(0.6) };
-  double start[] = { log(0.4), log(0.6) };
+  double trans[] = { log1p(0.3), log1p(0.7),
+		     log1p(0.2), log1p(0.8) };
+  double emis[] = { log1p(0.6), log1p(0.4),
+		    log1p(0.4), log1p(0.6) };
+  double start[] = { log1p(0.4), log1p(0.6) };
   int ret = model_init(&model, trans, emis, start, 2, 2);
   ck_assert_ptr_nonnull(model);
   ck_assert_int_eq(ret, 0);
@@ -49,12 +49,12 @@ START_TEST(model_init_validates_all_probs)
 
   /* Add errors to trans line */
   double orig = trans[1];
-  trans[1] = log(0.1);
+  trans[1] = log1p(0.1);
   ret = model_init(&model, trans, emis, start, 2, 2);
   ck_assert_ptr_null(model);
   ck_assert_int_eq(ret, 1);
 
-  trans[1] = log(0.8);
+  trans[1] = log1p(0.8);
   ret = model_init(&model, trans, emis, start, 2, 2);
   ck_assert_ptr_null(model);
   ck_assert_int_eq(ret, 1);
@@ -68,7 +68,7 @@ START_TEST(model_init_validates_all_probs)
 
   /* Add errors to emis line */
   orig = emis[2];
-  emis[2] = log(0.5);
+  emis[2] = log1p(0.5);
   ret = model_init(&model, trans, emis, start, 2, 2);
   ck_assert_ptr_null(model);
   ck_assert_int_eq(ret, 1);
@@ -82,7 +82,7 @@ START_TEST(model_init_validates_all_probs)
 
   /* Add errors to start line */
   orig = start[0];
-  start[0] = log(0.5);
+  start[0] = log1p(0.5);
   ret = model_init(&model, trans, emis, start, 2, 2);
   ck_assert_ptr_null(model);
   ck_assert_int_eq(ret, 1);
@@ -103,29 +103,29 @@ START_TEST(model_accessors)
   model_t* model = NULL;
   /* Rain-Dry, Low-High atmospheric pressure Markov model:
      https://cse.buffalo.edu/~jcorso/t/CSE555/files/lecture_hmm.pdf */
-  double trans[] = { log(0.3), log(0.7),
-		     log(0.2), log(0.8) };
-  double emis[] = { log(0.6), log(0.4),
-		    log(0.45), log(0.55) };
-  double start[] = { log(0.35), log(0.65) };
+  double trans[] = { log1p(0.3), log1p(0.7),
+		     log1p(0.2), log1p(0.8) };
+  double emis[] = { log1p(0.6), log1p(0.4),
+		    log1p(0.45), log1p(0.55) };
+  double start[] = { log1p(0.35), log1p(0.65) };
   int ret = model_init(&model, trans, emis, start, 2, 2);
   ck_assert_ptr_nonnull(model);
   ck_assert_int_eq(ret, 0);
 
   ck_assert_int_eq(get_n_states(model), 2);
 
-  ck_assert_double_eq(get_prob_trans(model, 0, 0), log(0.3));
-  ck_assert_double_eq(get_prob_trans(model, 0, 1), log(0.7));
-  ck_assert_double_eq(get_prob_trans(model, 1, 0), log(0.2));
-  ck_assert_double_eq(get_prob_trans(model, 1, 1), log(0.8));
+  ck_assert_double_eq(get_prob_trans(model, 0, 0), log1p(0.3));
+  ck_assert_double_eq(get_prob_trans(model, 0, 1), log1p(0.7));
+  ck_assert_double_eq(get_prob_trans(model, 1, 0), log1p(0.2));
+  ck_assert_double_eq(get_prob_trans(model, 1, 1), log1p(0.8));
 
-  ck_assert_double_eq(get_prob_emis(model, 0, 0), log(0.6));
-  ck_assert_double_eq(get_prob_emis(model, 0, 1), log(0.4));
-  ck_assert_double_eq(get_prob_emis(model, 1, 0), log(0.45));
-  ck_assert_double_eq(get_prob_emis(model, 1, 1), log(0.55));
+  ck_assert_double_eq(get_prob_emis(model, 0, 0), log1p(0.6));
+  ck_assert_double_eq(get_prob_emis(model, 0, 1), log1p(0.4));
+  ck_assert_double_eq(get_prob_emis(model, 1, 0), log1p(0.45));
+  ck_assert_double_eq(get_prob_emis(model, 1, 1), log1p(0.55));
 
-  ck_assert_double_eq(get_prob_start(model, 0), log(0.35));
-  ck_assert_double_eq(get_prob_start(model, 1), log(0.65));
+  ck_assert_double_eq(get_prob_start(model, 0), log1p(0.35));
+  ck_assert_double_eq(get_prob_start(model, 1), log1p(0.65));
 
   free(model);
   model = NULL;
@@ -138,11 +138,11 @@ START_TEST(viterbi_calculates_fever_model_hidden_states)
 {
   enum { NORMAL, COLD, DIZZY, N_OBS };
   enum { HEALTHY, FEVER, N_STATES };
-  const double trans[] = { log(0.7), log(0.3),
-			   log(0.4), log(0.6) };
-  const double emis[] = { log(0.5), log(0.4), log(0.1),
-			  log(0.1), log(0.3), log(0.6) };
-  const double start[] = { log(0.6), log(0.4) };
+  const double trans[] = { log1p(0.7), log1p(0.3),
+			   log1p(0.4), log1p(0.6) };
+  const double emis[] = { log1p(0.5), log1p(0.4), log1p(0.1),
+			  log1p(0.1), log1p(0.3), log1p(0.6) };
+  const double start[] = { log1p(0.6), log1p(0.4) };
   model_t* model = NULL;
   int ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
   ck_assert_ptr_nonnull(model);
@@ -184,11 +184,11 @@ START_TEST(trellis_calculates_fever_model_probabilities)
 {
   enum { NORMAL, COLD, DIZZY, N_OBS };
   enum { HEALTHY, FEVER, N_STATES };
-  const double trans[] = { log(0.7), log(0.3),
-			   log(0.4), log(0.6) };
-  const double emis[] = { log(0.5), log(0.4), log(0.1),
-			  log(0.1), log(0.3), log(0.6) };
-  const double start[] = { log(0.6), log(0.4) };
+  const double trans[] = { log1p(0.7), log1p(0.3),
+			   log1p(0.4), log1p(0.6) };
+  const double emis[] = { log1p(0.5), log1p(0.4), log1p(0.1),
+			  log1p(0.1), log1p(0.3), log1p(0.6) };
+  const double start[] = { log1p(0.6), log1p(0.4) };
   model_t* model = NULL;
   int ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
   ck_assert_ptr_nonnull(model);
@@ -209,12 +209,12 @@ START_TEST(trellis_calculates_fever_model_probabilities)
   ck_assert_ptr_nonnull(trellis);
 
   viterbi_fill_trellis(trellis, observations, model, len);
-  ck_assert_double_eq_tol(trlp(trellis, 0, HEALTHY), -1.2039728, 1e-7);
-  ck_assert_double_eq_tol(trlp(trellis, 0, FEVER),   -3.2188758, 1e-7);
-  ck_assert_double_eq_tol(trlp(trellis, 1, HEALTHY), -2.4769385, 1e-7);
-  ck_assert_double_eq_tol(trlp(trellis, 1, FEVER),   -3.6119184, 1e-7);
-  ck_assert_double_eq_tol(trlp(trellis, 2, HEALTHY), -5.1361985, 1e-7);
-  ck_assert_double_eq_tol(trlp(trellis, 2, FEVER),   -4.1917369, 1e-7);
+  ck_assert_double_eq_tol(trlp(trellis, 0, HEALTHY), 1.40000, 1e-7);
+  ck_assert_double_eq_tol(trlp(trellis, 0, FEVER),   0.54000, 1e-7);
+  ck_assert_double_eq_tol(trlp(trellis, 1, HEALTHY), 4.71200, 1e-7);
+  ck_assert_double_eq_tol(trlp(trellis, 1, FEVER),   3.05600, 1e-7);
+  ck_assert_double_eq_tol(trlp(trellis, 2, HEALTHY), 9.68144, 1e-7);
+  ck_assert_double_eq_tol(trlp(trellis, 2, FEVER),  10.88096, 1e-7);
 
   trellis_destroy(&trellis);
   ck_assert_ptr_null(trellis);
@@ -247,31 +247,32 @@ START_TEST(viterbi_calculates_tss_model_hidden_states)
   */
   double trans[N_STATES * N_STATES];
   for (int i = 0; i < N_STATES * N_STATES; ++i)
-    /* trans[i] = NULL_PROB; */
-    trans[i] = log(0.0);
+    trans[i] = log1p(0.0);
   /* Background to TSS transitions. */
-  trans[B  * N_STATES + B ] = log(0.990);
-  trans[B  * N_STATES + N1] = log(0.005);
-  trans[B  * N_STATES + P1] = log(0.005);
+  trans[B  * N_STATES + B ] = log1p(0.990);
+  trans[B  * N_STATES + N1] = log1p(0.005);
+  trans[B  * N_STATES + P1] = log1p(0.005);
   /* Non-peaked TSS transitions. */
-  trans[N1 * N_STATES + N2] = log(1.0);
-  trans[N2 * N_STATES + N2] = log(0.5);
-  trans[N2 * N_STATES + N3] = log(0.5);
-  trans[N3 * N_STATES + B ] = log(1.0);
+  trans[N1 * N_STATES + N2] = log1p(1.0);
+  trans[N2 * N_STATES + N2] = log1p(0.5);
+  trans[N2 * N_STATES + N3] = log1p(0.5);
+  trans[N3 * N_STATES + B ] = log1p(1.0);
   /* Peaked TSS transitions. */
-  trans[P1 * N_STATES + P1] = log(0.5);
-  trans[P1 * N_STATES + P2] = log(0.5);
-  trans[P2 * N_STATES + P1] = log(0.45);
-  trans[P2 * N_STATES + P2] = log(0.10);
-  trans[P2 * N_STATES + P3] = log(0.45);
-  trans[P3 * N_STATES + P3] = log(0.5);
-  trans[P3 * N_STATES + B ] = log(0.5);
+  trans[P1 * N_STATES + P1] = log1p(0.5);
+  trans[P1 * N_STATES + P2] = log1p(0.5);
+  trans[P2 * N_STATES + P1] = log1p(0.45);
+  trans[P2 * N_STATES + P2] = log1p(0.10);
+  trans[P2 * N_STATES + P3] = log1p(0.45);
+  trans[P3 * N_STATES + P3] = log1p(0.5);
+  trans[P3 * N_STATES + B ] = log1p(0.5);
 
 #ifdef DEBUG
-  /* See what the implementation-specific log(0.0) does! */
+  /* See what the implementation-specific log1p(0.0) does! */
   for (int i = 0; i < N_STATES; ++i) {
-    for (int j = 0; j < N_STATES; ++j)
-      printf("%.2f ", trans[i]);
+    for (int j = 0; j < N_STATES; ++j) {
+      double value = expm1(trans[i * N_STATES + j]);
+      value != 0.0 ? printf("%.3f ", value) : printf("      ");
+    }
     printf("\n");
   }
 #endif  /* DEBUG */
@@ -279,20 +280,20 @@ START_TEST(viterbi_calculates_tss_model_hidden_states)
   /* Dense emission matrix. */
   double emis[N_STATES * N_OBS] =
     {/* NO_SIGNAL, ENRICHED, DEPLETED */
-     log(0.90), log(0.05), log(0.05), /* B  */
-     log(0.09), log(0.90), log(0.01), /* N1 */
-     log(0.09), log(0.90), log(0.01), /* N2 */
-     log(0.09), log(0.90), log(0.01), /* N3 */
-     log(0.10), log(0.45), log(0.45), /* P1 */
-     log(0.10), log(0.45), log(0.45), /* P2 */
-     log(0.10), log(0.45), log(0.45)  /* P3 */
+     log1p(0.90), log1p(0.05), log1p(0.05), /* B  */
+     log1p(0.09), log1p(0.90), log1p(0.01), /* N1 */
+     log1p(0.09), log1p(0.90), log1p(0.01), /* N2 */
+     log1p(0.09), log1p(0.90), log1p(0.01), /* N3 */
+     log1p(0.10), log1p(0.45), log1p(0.45), /* P1 */
+     log1p(0.10), log1p(0.45), log1p(0.45), /* P2 */
+     log1p(0.10), log1p(0.45), log1p(0.45)  /* P3 */
     };
 
   /* Sparse start values. */
   double start[N_STATES];
   for (int i = 0; i < N_STATES; ++i)
-    start[i] = NULL_PROB;
-  start[B] = log(1.00);
+    start[i] = log1p(0.0);
+  start[B] = log1p(1.00);
 
   model_t* model = NULL;
   int ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);

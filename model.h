@@ -3,7 +3,6 @@
 
 /* Hidden Markov model. */
 
-const double NULL_PROB;
 typedef struct model_st model_t;
 typedef unsigned char model_n_t;
 int model_init(model_t** hmm,

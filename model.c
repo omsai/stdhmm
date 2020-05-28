@@ -1,5 +1,5 @@
 /* Alphabetize, unless there's a compelling reason. */
-#include <math.h>		/* exp */
+#include <math.h>		/* expm1 */
 #include <stdio.h>		/* printf */
 #include <stdlib.h>		/* malloc */
 
@@ -7,9 +7,6 @@
 #include "ptr.h"
 
 /* Hidden Markov model. */
-
-/* Use 1.0 for NA value because it's out of log range (-Inf, 0].  */
-const double NULL_PROB = 1.0;
 
 struct model_st {
   model_n_t n_states;
@@ -103,8 +100,7 @@ model_validate(model_t* hmm)
   for (model_n_t from = 0; from < hmm->n_states; ++from) {
     double sum = 0;
     for (model_n_t to = 0; to < hmm->n_states; ++to)
-      if (hmm->trans[from][to] != NULL_PROB)
-	sum += exp(hmm->trans[from][to]);
+      sum += expm1(hmm->trans[from][to]);
     if (sum != 1) {
       is_valid = 0;
 #ifndef HIDE_ERRORS
@@ -117,8 +113,7 @@ model_validate(model_t* hmm)
   for (model_n_t state = 0; state < hmm->n_states; ++state) {
     double sum = 0;
     for (model_n_t obs = 0; obs < hmm->n_obs; ++obs)
-      if (hmm->emis[state][obs] != NULL_PROB)
-	sum += exp(hmm->emis[state][obs]);
+      sum += expm1(hmm->emis[state][obs]);
     if (sum != 1) {
       is_valid = 0;
 #ifndef HIDE_ERRORS
@@ -130,8 +125,7 @@ model_validate(model_t* hmm)
 
   double sum = 0;
   for (model_n_t state = 0; state < hmm->n_states; ++state) {
-    if (hmm->start[state] != NULL_PROB)
-      sum += exp(hmm->start[state]);
+    sum += expm1(hmm->start[state]);
   }
   if (sum != 1) {
     is_valid = 0;

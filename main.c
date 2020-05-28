@@ -5,7 +5,7 @@ Please follow GNU C coding standards https://www.gnu.org/prep/standards/
 */
 
 /* Alphabetize, unless there's a compelling reason. */
-#include <math.h>		/* log */
+#include <math.h>		/* log1p */
 #include <stdio.h>		/* printf */
 #include <stdlib.h>		/* malloc, free, exit */
 
@@ -18,11 +18,11 @@ main() {
   int ret = 1;
   enum { NORMAL, COLD, DIZZY, N_OBS };
   enum { HEALTHY, FEVER, N_STATES };
-  const double trans[] = { log(0.7), log(0.3),
-			   log(0.4), log(0.6) };
-  const double emis[] = { log(0.5), log(0.4), log(0.1),
-			  log(0.1), log(0.3), log(0.6) };
-  const double start[] = { log(0.6), log(0.4) };
+  const double trans[] = { log1p(0.7), log1p(0.3),
+			   log1p(0.4), log1p(0.6) };
+  const double emis[] = { log1p(0.5), log1p(0.4), log1p(0.1),
+			  log1p(0.1), log1p(0.3), log1p(0.6) };
+  const double start[] = { log1p(0.6), log1p(0.4) };
   model_t* model = NULL;
   ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
   if (ret != 0) {
