@@ -8,7 +8,7 @@ test('check_ptr allows tiny malloc',
        include_directories : inc),
      suite : 'ptr')
 
-test('check_ptr exists on unsatisfiable malloc',
+test('check_ptr exits on unsatisfiable malloc',
      executable(
        'ptr-malloc-huge',
        'ptr-malloc-huge.c',
