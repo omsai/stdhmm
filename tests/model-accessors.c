@@ -34,7 +34,7 @@ main() {
   assert(get_prob_start(model, 0) == log1p(0.35));
   assert(get_prob_start(model, 1) == log1p(0.65));
 
-  free(model);
+  model_destroy(&model);
 
   return 0;
 }
