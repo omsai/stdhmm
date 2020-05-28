@@ -39,7 +39,7 @@ test('model accessor API',
 
 # viterbi.c : internal API
 
-test('trellis calculates fever model probabilities',
+test('trellis calculates fever model probs',
      executable(
        'trellis-fever',
        'trellis-fever.c',
