@@ -40,7 +40,8 @@ trellis_init(trellis_t** trellis, model_n_t n_states, size_t len)
 #endif  /* DEBUG */
 }
 
-void trellis_destroy(trellis_t** trellis)
+void
+trellis_destroy(trellis_t** trellis)
 {
   for (size_t i = 0; i < (*trellis)->len; ++i) {
     free((*trellis)->nodes[i]);
