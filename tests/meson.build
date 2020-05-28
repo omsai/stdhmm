@@ -21,7 +21,7 @@ test('check_ptr exists on unsatisfiable malloc',
 
 test('model_init validates all probs',
      executable(
-       'model-init.c',
+       'model-init',
        'model-init.c',
        link_with : libviterbi,
        include_directories : inc),
@@ -31,7 +31,7 @@ test('model_init validates all probs',
 
 test('model accessor API',
      executable(
-       'model-accessors.c',
+       'model-accessors',
        'model-accessors.c',
        link_with : libviterbi,
        include_directories : inc),
