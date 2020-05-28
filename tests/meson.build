@@ -66,3 +66,11 @@ test('viterbi decodes tss model',
        dependencies : libm,
        include_directories : inc),
      suite : 'viterbi')
+
+test('viterbi decodes octave model',
+     executable(
+       'viterbi-octave',
+       'viterbi-octave.c',
+       link_with : libviterbi,
+       include_directories : inc),
+     suite : 'viterbi')

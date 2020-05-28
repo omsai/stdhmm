@@ -1,6 +1,6 @@
 /* Alphabetize, unless there's a compelling reason. */
 #include <math.h>		/* expm1 */
-#include <stdio.h>		/* printf */
+#include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* malloc */
 
 #include "model.h"
@@ -57,10 +57,6 @@ model_init(model_t** hmm,
   for (model_n_t state = 0; state < (*hmm)->n_states; ++state)
     (*hmm)->start[state] = start[state];
 
-#ifdef DEBUG
-  printf("Initialized hmm.\n");
-#endif  /* DEBUG */
-
   int ret = model_validate(*hmm);
   if (ret != 0)
     model_destroy(hmm);
@@ -86,27 +82,22 @@ void model_destroy(model_t** hmm)
 
   free(*hmm);
   *hmm = NULL;
-
-#ifdef DEBUG
-  printf("Freed hmm.\n");
-#endif  /* DEBUG */
 }
 
 int
 model_validate(model_t* hmm)
 {
+  const double tol = 1e-7;
   int is_valid = 1;
   /* Ensure probability rows sum to 1. */
   for (model_n_t from = 0; from < hmm->n_states; ++from) {
     double sum = 0;
     for (model_n_t to = 0; to < hmm->n_states; ++to)
       sum += expm1(hmm->trans[from][to]);
-    if (sum != 1) {
+    if (fabs(sum - 1) > tol) {
       is_valid = 0;
-#ifndef HIDE_ERRORS
-      printf("Error: Transition probabilities for "
-	     "state %d sum to %.7f instead of 1!\n", from, sum);
-#endif /* HIDE_ERRORS */
+      fprintf(stderr, "Error: Transition probabilities for "
+	      "state %d sum to %.7f instead of 1!\n", from, sum);
     }
   }
 
@@ -114,12 +105,10 @@ model_validate(model_t* hmm)
     double sum = 0;
     for (model_n_t obs = 0; obs < hmm->n_obs; ++obs)
       sum += expm1(hmm->emis[state][obs]);
-    if (sum != 1) {
+    if (fabs(sum - 1) > tol) {
       is_valid = 0;
-#ifndef HIDE_ERRORS
-      printf("Error: Emission probabilities for "
-	     "state %d sum to %.7f instead of 1!\n", state, sum);
-#endif /* HIDE_ERRORS */
+      fprintf(stderr, "Error: Emission probabilities for "
+	      "state %d sum to %.7f instead of 1!\n", state, sum);
     }
   }
 
@@ -127,11 +116,10 @@ model_validate(model_t* hmm)
   for (model_n_t state = 0; state < hmm->n_states; ++state) {
     sum += expm1(hmm->start[state]);
   }
-  if (sum != 1) {
+  if (fabs(sum - 1) > tol) {
     is_valid = 0;
-#ifndef HIDE_ERRORS
-    printf("Error: Starting probabilities sum to %.7f instead of 1!\n", sum);
-#endif /* HIDE_ERRORS */
+    fprintf(stderr,
+	    "Error: Starting probabilities sum to %.7f instead of 1!\n", sum);
   }
 
   /* Return 0 if valid or 1 if not. */
