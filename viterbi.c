@@ -1,5 +1,5 @@
 /* Alphabetize, unless there's a compelling reason. */
-#include <math.h>		/* log */
+#include <math.h>		/* INFINITY */
 #include <stdlib.h>		/* malloc, free, exit */
 #include <stdio.h>		/* printf */
 
