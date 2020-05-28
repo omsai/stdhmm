@@ -63,7 +63,8 @@ model_init(model_t** hmm,
   return ret;
 }
 
-void model_destroy(model_t** hmm)
+void
+model_destroy(model_t** hmm)
 {
   for (model_n_t state = 0; state < (*hmm)->n_states; ++state) {
     free((*hmm)->trans[state]);
