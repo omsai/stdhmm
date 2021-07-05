@@ -3,7 +3,7 @@
 #include <math.h>		/* log */
 #include <stdlib.h>		/* malloc, free */
 
-#include "model.h"		/* model_t model_init model_destroy */
+#include "model.h"	/* model_t model_init model_destroy */
 
 int
 main() {

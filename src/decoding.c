@@ -1,82 +1,10 @@
 /* Alphabetize, unless there's a compelling reason. */
 #include <math.h>		/* INFINITY */
-#include <stdlib.h>		/* malloc, free, exit */
-#include <stdio.h>		/* printf */
 
-#include "ptr.h"		/* check_ptr */
-#include "decoding.h"
+#include "decoding.h"		/* viterbi */
+#include "trellis-internal.h"	/* trellis_t */
 
 /* Viterbi algorithm. */
-
-typedef struct trellis_node_st {
-  int prev;
-  double log_prob;
-} trellis_node_t;
-
-struct trellis_st {
-  size_t len;
-  model_n_t n_states;
-  trellis_node_t** nodes;
-};
-
-void
-trellis_init(trellis_t** trellis, model_n_t n_states, size_t len)
-{
-  *trellis = malloc(sizeof(trellis_t));
-  check_ptr(trellis, "trellis");
-
-  (*trellis)->len = len;
-  (*trellis)->n_states = n_states;
-
-  (*trellis)->nodes = malloc(sizeof(trellis_node_t*) * len);
-  check_ptr((*trellis)->nodes, "nodes");
-  for (size_t i = 0; i < len; ++i) {
-    (*trellis)->nodes[i] = malloc(sizeof(trellis_node_t) * n_states);
-    check_ptr((*trellis)->nodes[i], "nodes");
-  }
-}
-
-void
-trellis_destroy(trellis_t** trellis)
-{
-  for (size_t i = 0; i < (*trellis)->len; ++i) {
-    free((*trellis)->nodes[i]);
-    (*trellis)->nodes[i] = NULL;
-  }
-  free((*trellis)->nodes);
-  (*trellis)->nodes = NULL;
-
-  free((*trellis));
-  *trellis = NULL;
-}
-
-/* Begin internal API for tests. */
-
-double
-trlp(trellis_t* trellis, size_t i, model_n_t state)
-{
-  return trellis->nodes[i][state].log_prob;
-}
-
-void
-print_trellis(trellis_t* trellis)
-{
-  fprintf(stderr, "Trellis populated with:\n i  ");
-  for (model_n_t state = 0; state < trellis->n_states; ++state)
-    fprintf(stderr, " %8d         ", state);
-  fprintf(stderr, "\n");
-
-  for (size_t i = 0; i < trellis->len; ++i) {
-    fprintf(stderr, "%2zu  ", i);
-    for (model_n_t state = 0; state < trellis->n_states; ++state)
-      fprintf(stderr, "[%2d, %9.5f ]  ",
-	      trellis->nodes[i][state].prev,
-	      trellis->nodes[i][state].log_prob);
-    fprintf(stderr, "\n");
-  }
-}
-
-/* End internal API for tests. */
 
 void
 viterbi_fill_trellis(trellis_t* trellis, int* obs, model_t* hmm, size_t len)

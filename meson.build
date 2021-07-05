@@ -4,10 +4,24 @@ project('libstdhmm', 'c', version : '0.1-dev',
 cc = meson.get_compiler('c')
 libm = cc.find_library('m', required : true)
 
-inc = include_directories('src')
+inc = include_directories('include/stdhmm')
 src = ['src/model.c',
-       'src/ptr.c',
+       'src/ptr-internal.c',
+       'src/trellis-internal.c',
        'src/decoding.c']
-libstdhmm = library('stdhmm', src, dependencies : libm)
+libstdhmm = library('stdhmm',
+		    src,
+		    include_directories : inc,
+		    dependencies : libm,
+		    install: true)
+install_headers(['include/stdhmm/stdhmm.h',
+		 'include/stdhmm/model.h',
+		 'include/stdhmm/decoding.h',
+		 'include/stdhmm/training.h'], subdir : 'stdhmm')
+pkg = import('pkgconfig')
+pkg.generate(libstdhmm)
+install_data(['examples/demo.c',
+	      'examples/meson.build'],
+	     install_dir : get_option('datadir') / 'stdhmm/examples')
 
 subdir('tests')

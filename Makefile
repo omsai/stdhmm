@@ -1,8 +1,8 @@
-CFLAGS = -g3 -O3 -fPIC -Wall -march=native -DSILENT
+CFLAGS = -g3 -O3 -fPIC -Wall -march=native -DSILENT -I./include/stdhmm
 LDFLAGS = -shared -lm
 
 SHARED_OBJECT = libstdhmm.so
-OBJECTS = src/model.o src/ptr.o src/viterbi.o
+OBJECTS = src/decoding.o src/model.o src/ptr-internal.o src/trellis-internal.o
 ARTIFACTS = $(OBJECTS) $(SHARED_OBJECT)
 
 $(SHARED_OBJECT) : $(OBJECTS)

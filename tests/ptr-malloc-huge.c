@@ -2,7 +2,7 @@
 #include <stdint.h>		/* SIZE_MAX */
 #include <stdlib.h>		/* malloc */
 
-#include "ptr.h"
+#include "ptr-internal.h"
 
 int
 main() {

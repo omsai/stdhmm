@@ -7,7 +7,6 @@
 
 /* Viterbi algorithm. */
 
-typedef struct trellis_st trellis_t;
 void viterbi(int* ret, int* obs, model_t* hmm, size_t len);
 
 #endif	/* DECODING_H */

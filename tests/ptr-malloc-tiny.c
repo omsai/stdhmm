@@ -1,7 +1,7 @@
 #include <assert.h>		/* assert */
 #include <stdlib.h>		/* malloc, free */
 
-#include "ptr.h"
+#include "ptr-internal.h"
 
 int
 main() {

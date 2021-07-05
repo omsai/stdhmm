@@ -1,17 +1,19 @@
 /* Alphabetize, unless there's a compelling reason. */
 #include <assert.h>		/* assert */
 #include <math.h>		/* fabs */
-#include <stdio.h>		/* printf */
+#include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* malloc, free */
 
-#include "model.h"		/* model_t */
-#include "decoding.h"		/* viterbi */
+#include "trellis-internal.h"
+#include "decoding.h"		/* viterbi_fill_trellis */
 
-double trlp(trellis_t* trellis, size_t i, model_n_t state);
-void trellis_init(trellis_t** trellis, model_n_t n_states, size_t len);
-void viterbi_fill_trellis(trellis_t* trellis, int* obs, model_t* hmm,
-			  size_t len);
-void trellis_destroy(trellis_t** trellis);
+/* Internal API for tests. */
+
+double
+trlp(trellis_t* trellis, size_t i, model_n_t state)
+{
+  return trellis->nodes[i][state].log_prob;
+}
 
 int
 main() {

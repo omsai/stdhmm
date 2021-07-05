@@ -3,16 +3,26 @@
 #include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* malloc, free */
 
-#include "model.h"		/* model_t */
+#include "trellis-internal.h"
 #include "decoding.h"		/* viterbi */
 
-void trellis_init(trellis_t** trellis, model_n_t n_states, size_t len);
-void viterbi_fill_trellis(trellis_t* trellis, int* obs, model_t* hmm,
-			  size_t len);
-void print_trellis(trellis_t* trellis);
-void viterbi_choose_path(int* ret, trellis_t* trellis, model_n_t n_states,
-			 size_t len);
-void trellis_destroy(trellis_t** trellis);
+void
+print_trellis(trellis_t* trellis)
+{
+  fprintf(stderr, "Trellis populated with:\n i  ");
+  for (model_n_t state = 0; state < trellis->n_states; ++state)
+    fprintf(stderr, " %8d         ", state);
+  fprintf(stderr, "\n");
+
+  for (size_t i = 0; i < trellis->len; ++i) {
+    fprintf(stderr, "%2zu  ", i);
+    for (model_n_t state = 0; state < trellis->n_states; ++state)
+      fprintf(stderr, "[%2d, %9.5f ]  ",
+	      trellis->nodes[i][state].prev,
+	      trellis->nodes[i][state].log_prob);
+    fprintf(stderr, "\n");
+  }
+}
 
 int
 main() {

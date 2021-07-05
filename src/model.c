@@ -4,7 +4,7 @@
 #include <stdlib.h>		/* malloc */
 
 #include "model.h"
-#include "ptr.h"
+#include "ptr-internal.h"
 
 /* Hidden Markov model. */
 

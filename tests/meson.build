@@ -47,6 +47,10 @@ test('trellis calculates fever model probs',
        include_directories : inc),
      suite : 'decoding')
 
+# test('trellis internal API headers are invisible')
+
+# test('trellis internal API implementation is invisible')
+
 # decoding.h : viterbi
 
 test('viterbi decodes fever model',
@@ -73,3 +77,13 @@ test('viterbi decodes octave model',
        link_with : libstdhmm,
        include_directories : inc),
      suite : 'decoding')
+
+# training.h : forward
+
+test('forward algorithm coin-flip model',
+     executable(
+       'forward-coinflip',
+       'forward-coinflip.c',
+       link_with : libstdhmm,
+       include_directories : inc),
+     suite: 'training')

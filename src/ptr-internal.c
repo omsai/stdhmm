@@ -4,7 +4,7 @@
 #include <stdlib.h>		/* exit */
 #include <string.h>		/* strerrno */
 
-#include "ptr.h"
+#include "ptr-internal.h"
 
 void
 check_ptr(void* ptr, const char* name) {

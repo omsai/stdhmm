@@ -5,13 +5,22 @@ test:
     - dnf -qy install make meson gcc valgrind python3-pip
     # Workaround gcovr 4.2 bug: https://github.com/gcovr/gcovr/issues/364
     - pip install -qq gcovr==4.1
-    # R build using make.
+    # Build using make for R.
     - make
     - make clean
-    # R build using meson and ninja.
+    # Build using meson and ninja.
     - meson build-release
     - pushd build-release/
     - ninja -v libstdhmm.so
+    # Install and run the integration test.
+    - meson configure --prefix=$(readlink -e $PWD/..)/stage --libdir=lib
+    - meson install --no-rebuild
+    - pushd ../stage/share/stdhmm/examples/
+    - PKG_CONFIG_PATH=../../../lib/pkgconfig meson build-demo
+    - cd build-example/
+    - ninja -v demo
+    - ./demo
+    - popd
     - ninja -v -t clean
     - popd
     # Run tests.

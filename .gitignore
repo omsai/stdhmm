@@ -1,4 +1,5 @@
 build*/
+stage/
 img/logo.aux
 img/logo.fdb_latexmk
 img/logo.fls
