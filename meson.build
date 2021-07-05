@@ -7,7 +7,7 @@ libm = cc.find_library('m', required : true)
 inc = include_directories('src')
 src = ['src/model.c',
        'src/ptr.c',
-       'src/viterbi.c']
+       'src/decoding.c']
 libstdhmm = library('stdhmm', src, dependencies : libm)
 
 subdir('tests')

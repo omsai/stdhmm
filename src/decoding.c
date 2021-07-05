@@ -4,7 +4,7 @@
 #include <stdio.h>		/* printf */
 
 #include "ptr.h"		/* check_ptr */
-#include "viterbi.h"
+#include "decoding.h"
 
 /* Viterbi algorithm. */
 

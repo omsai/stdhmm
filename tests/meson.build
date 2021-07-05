@@ -37,7 +37,7 @@ test('model accessor API',
        include_directories : inc),
      suite : 'model')
 
-# viterbi.c : internal API
+# decoding.c : internal API
 
 test('trellis calculates fever model probs',
      executable(
@@ -45,9 +45,9 @@ test('trellis calculates fever model probs',
        'trellis-fever.c',
        link_with : libstdhmm,
        include_directories : inc),
-     suite : 'viterbi')
+     suite : 'decoding')
 
-# viterbi.h : viterbi
+# decoding.h : viterbi
 
 test('viterbi decodes fever model',
      executable(
@@ -55,7 +55,7 @@ test('viterbi decodes fever model',
        'viterbi-fever.c',
        link_with : libstdhmm,
        include_directories : inc),
-     suite : 'viterbi')
+     suite : 'decoding')
 
 test('viterbi decodes tss model',
      executable(
@@ -64,7 +64,7 @@ test('viterbi decodes tss model',
        link_with : libstdhmm,
        dependencies : libm,
        include_directories : inc),
-     suite : 'viterbi')
+     suite : 'decoding')
 
 test('viterbi decodes octave model',
      executable(
@@ -72,4 +72,4 @@ test('viterbi decodes octave model',
        'viterbi-octave.c',
        link_with : libstdhmm,
        include_directories : inc),
-     suite : 'viterbi')
+     suite : 'decoding')

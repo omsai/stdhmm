@@ -5,7 +5,7 @@
 #include <stdlib.h>		/* malloc, free */
 
 #include "model.h"		/* model_t */
-#include "viterbi.h"		/* viterbi */
+#include "decoding.h"		/* viterbi */
 
 double trlp(trellis_t* trellis, size_t i, model_n_t state);
 void trellis_init(trellis_t** trellis, model_n_t n_states, size_t len);

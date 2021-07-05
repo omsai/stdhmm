@@ -1,5 +1,5 @@
-#ifndef VITERBI_H
-#define VITERBI_H
+#ifndef DECODING_H
+#define DECODING_H
 
 #include <stddef.h>		/* size_t */
 
@@ -10,4 +10,4 @@
 typedef struct trellis_st trellis_t;
 void viterbi(int* ret, int* obs, model_t* hmm, size_t len);
 
-#endif	/* VITERBI_H */
+#endif	/* DECODING_H */

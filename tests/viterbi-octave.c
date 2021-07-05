@@ -9,7 +9,7 @@
 #include <stdlib.h>		/* malloc */
 
 #include "model.h"		/* model_t */
-#include "viterbi.h"		/* viterbi */
+#include "decoding.h"		/* viterbi */
 
 int
 main() {
