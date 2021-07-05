@@ -10,14 +10,15 @@ test:
     - make clean
     # Build using meson and ninja.
     - meson build-release
-    - meson configure --prefix=$(readlink -e .)/stage --optimization 3 --buildtype release build-release
+    - meson configure --prefix=$(readlink -e .)/stage --libdir=lib64 --optimization 3 --buildtype release build-release
     - meson configure build-release
     - pushd build-release/
     - ninja -v libstdhmm.so
     # Install and run the integration test.
     - meson install --no-rebuild
-    - pushd ../stage/share/stdhmm/examples/
-    - PKG_CONFIG_PATH=../../../lib/pkgconfig meson build-demo
+    - prefix="$(meson install --no-rebuild | grep -m1 Installing | awk '{print $NF}' | sed -nE 's#(.*/stage/).*#\1#p')"
+    - pushd $prefix/share/stdhmm/examples/
+    - PKG_CONFIG_PATH=../../../lib64/pkgconfig meson build-demo
     - cd build-example/
     - ninja -v demo
     - ./demo
