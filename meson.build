@@ -1,4 +1,4 @@
-project('libviterbi', 'c', version : '0.1-dev',
+project('libstdhmm', 'c', version : '0.1-dev',
 	default_options : ['c_std=c99'])
 
 cc = meson.get_compiler('c')
@@ -8,6 +8,6 @@ inc = include_directories('src')
 src = ['src/model.c',
        'src/ptr.c',
        'src/viterbi.c']
-libviterbi = library('viterbi', src, dependencies : libm)
+libviterbi = library('stdhmm', src, dependencies : libm)
 
 subdir('tests')

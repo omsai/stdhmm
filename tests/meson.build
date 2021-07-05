@@ -4,7 +4,7 @@ test('check_ptr allows tiny malloc',
      executable(
        'ptr-malloc-tiny',
        'ptr-malloc-tiny.c',
-       link_with : libviterbi,
+       link_with : libstdhmm,
        include_directories : inc),
      suite : 'ptr')
 
@@ -12,7 +12,7 @@ test('check_ptr exits on unsatisfiable malloc',
      executable(
        'ptr-malloc-huge',
        'ptr-malloc-huge.c',
-       link_with : libviterbi,
+       link_with : libstdhmm,
        include_directories : inc),
      suite : 'ptr',
      should_fail : true)
@@ -23,7 +23,7 @@ test('model_init validates all probs',
      executable(
        'model-init',
        'model-init.c',
-       link_with : libviterbi,
+       link_with : libstdhmm,
        include_directories : inc),
      suite : 'model')
 
@@ -33,7 +33,7 @@ test('model accessor API',
      executable(
        'model-accessors',
        'model-accessors.c',
-       link_with : libviterbi,
+       link_with : libstdhmm,
        include_directories : inc),
      suite : 'model')
 
@@ -43,7 +43,7 @@ test('trellis calculates fever model probs',
      executable(
        'trellis-fever',
        'trellis-fever.c',
-       link_with : libviterbi,
+       link_with : libstdhmm,
        include_directories : inc),
      suite : 'viterbi')
 
@@ -53,7 +53,7 @@ test('viterbi decodes fever model',
      executable(
        'viterbi-fever',
        'viterbi-fever.c',
-       link_with : libviterbi,
+       link_with : libstdhmm,
        include_directories : inc),
      suite : 'viterbi')
 
@@ -61,7 +61,7 @@ test('viterbi decodes tss model',
      executable(
        'viterbi-tss',
        'viterbi-tss.c',
-       link_with : libviterbi,
+       link_with : libstdhmm,
        dependencies : libm,
        include_directories : inc),
      suite : 'viterbi')
@@ -70,6 +70,6 @@ test('viterbi decodes octave model',
      executable(
        'viterbi-octave',
        'viterbi-octave.c',
-       link_with : libviterbi,
+       link_with : libstdhmm,
        include_directories : inc),
      suite : 'viterbi')

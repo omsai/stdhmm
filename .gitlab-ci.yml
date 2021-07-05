@@ -11,7 +11,7 @@ test:
     # R build using meson and ninja.
     - meson build-release
     - pushd build-release/
-    - ninja -v libviterbi.so
+    - ninja -v libstdhmm.so
     - ninja -v -t clean
     - popd
     # Run tests.

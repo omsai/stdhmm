@@ -1,30 +1,70 @@
-# Viterbi HMM decoding for R
+# Standard HMM training and decoding
 
-This generates the C library `libviterbi.so` for compatibility with `R`.
-A `Makefile` is provided for compatible release builds for `R`,
-but otherwise `meson` should be used for running `valgrind` and unit tests.
+Implements HMMs with 2 non-standard features:
 
-## Usage with R
+1. tying HMM emissions together, and
+2. preserving the topology when training transition and emission probabilities.
 
-Generate `libviterbi.so` using `make`:
+Not supporting point 2 should be an implementation bug, but surprisingly is
+missing from some R packages.
+
+## About HMMs
+
+HMMs are classically used 3 for purposes; to find:
+
+1. the probability of an observed sequence by summing over all possible paths
+   of hidden states (forward algorithm or backward algorithm),
+2. the most likely path of hidden states for an observed sequence (Viterbi
+   algorithm, see Wikipedia), and
+3. estimating the transition and emission probabilities given an observed
+   sequence and topology (Baum-Welch algorithm).
+
+Whereas the Viterbi algorithm is well explained in the Wikipedia article, the
+intuition behind the forward, backward and Baum-Welch algorithms are better
+explained in the Nature article by Grewal, Krzywinski and Altman 2020
+[doi:10.1038/ng.3142](http://www.nature.com/doifinder/10.1038/ng.3142a).
+
+## High-level implementation in python and R
+
+- [viterbi.py](viterbi.py) : Wikipedia's Viterbi algorithm.
+- [fwd_bkw.py](fwd_bkw.py) : Wikipedia's forward-backward algorithm.
+- [training.R](training.R) : [Nature
+  article]((http://www.nature.com/doifinder/10.1038/ng.3142a)) Baum-Welch
+  algorithm.
+
+## Low-level implementation in C
+
+C was chosen over C++ for compatibility with R and Bioconductor; Bioconductor
+tends not to favor C++.  An example `Makefile` is provided because the
+automated quality checker for R's C extensions prefers vanilla, non-GNU, `make`
+build system.
+
+Generate `libstdhmm.so` using `make`:
 
 ```console
 $ make
 cc -g3 -O3 -fPIC -Wall -march=native -DSILENT   -c -o model.o model.c
 cc -g3 -O3 -fPIC -Wall -march=native -DSILENT   -c -o ptr.o ptr.c
 cc -g3 -O3 -fPIC -Wall -march=native -DSILENT   -c -o viterbi.o viterbi.c
-cc -shared -lm -o libviterbi.so model.o ptr.o viterbi.o
+cc -shared -lm -o libstdhmm.so model.o ptr.o viterbi.o
 ```
 
-Then you can use the library in your R package as usual.
+## Development with Meson
 
-## Development
+The `Makefile` is only provided as a template for builds for `R`, but otherwise
+`meson` should be used for building, running `valgrind`, the unit tests, and
+`gcovr` test coverage.
 
-Viterbi algorithm from Wikipedia rewritten from Python to C.
+You can install `meson`, `ninja`, and `gcovr` via pip:
 
-Please follow GNU C coding standards https://www.gnu.org/prep/standards/
+```console
+python3 -m pip install --user --upgrade meson ninja gcovr
+```
 
-### Create build directory
+Contributors should follow GNU C coding standards
+https://www.gnu.org/prep/standards/
+
+### Create the build directory
 
 In general, you would run all of the `meson` and `ninja` commands
 inside `builddir/` after you create `builddir/` with `meson`:

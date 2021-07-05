@@ -1,7 +1,7 @@
 CFLAGS = -g3 -O3 -fPIC -Wall -march=native -DSILENT
 LDFLAGS = -shared -lm
 
-SHARED_OBJECT = libviterbi.so
+SHARED_OBJECT = libstdhmm.so
 OBJECTS = src/model.o src/ptr.o src/viterbi.o
 ARTIFACTS = $(OBJECTS) $(SHARED_OBJECT)
 
