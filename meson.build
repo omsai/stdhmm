@@ -8,6 +8,6 @@ inc = include_directories('src')
 src = ['src/model.c',
        'src/ptr.c',
        'src/viterbi.c']
-libviterbi = library('stdhmm', src, dependencies : libm)
+libstdhmm = library('stdhmm', src, dependencies : libm)
 
 subdir('tests')
