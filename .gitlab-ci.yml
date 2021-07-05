@@ -10,10 +10,11 @@ test:
     - make clean
     # Build using meson and ninja.
     - meson build-release
+    - meson configure --prefix=$(readlink -e .)/stage --optimization 3 --buildtype release build-release
+    - meson configure build-release
     - pushd build-release/
     - ninja -v libstdhmm.so
     # Install and run the integration test.
-    - meson configure --prefix=$(readlink -e $PWD/..)/stage --libdir=lib
     - meson install --no-rebuild
     - pushd ../stage/share/stdhmm/examples/
     - PKG_CONFIG_PATH=../../../lib/pkgconfig meson build-demo
