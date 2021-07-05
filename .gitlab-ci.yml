@@ -11,7 +11,6 @@ test:
     # Build using meson and ninja.
     - meson build-release
     - meson configure --prefix=$(readlink -e .)/stage --libdir=lib64 --optimization 3 --buildtype release build-release
-    - meson configure build-release
     - pushd build-release/
     - ninja -v libstdhmm.so
     # Install and run the integration test.
