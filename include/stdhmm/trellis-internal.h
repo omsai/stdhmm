@@ -17,10 +17,14 @@ typedef struct trellis_st {
 } trellis_t;
 
 void trellis_init(trellis_t** trellis, model_n_t n_states, size_t len);
+void trellis_destroy(trellis_t** trellis);
 void viterbi_fill_trellis(trellis_t* trellis, int* obs, model_t* hmm,
 			  size_t len);
 void viterbi_choose_path(int* ret, trellis_t* trellis, model_n_t n_states,
 			 size_t len);
-void trellis_destroy(trellis_t** trellis);
+void forward_fill_trellis(trellis_t* trellis, int* obs, model_t* hmm,
+			  size_t len);
+void backward_fill_trellis(trellis_t* trellis, int* obs, model_t* hmm,
+			   size_t len);
 
 #endif /* TRELLIS_INTERNAL_H */

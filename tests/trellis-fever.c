@@ -4,16 +4,8 @@
 #include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* malloc, free */
 
-#include "trellis-internal.h"
+#include "helper-trellis.h"
 #include "decoding.h"		/* viterbi_fill_trellis */
-
-/* Internal API for tests. */
-
-double
-trlp(trellis_t* trellis, size_t i, model_n_t state)
-{
-  return trellis->nodes[i][state].log_prob;
-}
 
 int
 main() {
