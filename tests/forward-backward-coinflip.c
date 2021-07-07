@@ -5,7 +5,7 @@
 #include <stdlib.h>		/* malloc, free */
 
 #include "model.h"		/* model_t */
-#include "matrix-internal.h"	/* forward_fill_matrix */
+#include "matrix-internal.h"
 
 int
 main() {
