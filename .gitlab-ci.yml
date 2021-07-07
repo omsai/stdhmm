@@ -15,6 +15,7 @@ test:
     - ninja -v libstdhmm.so
     # Install and run the integration test.
     - meson install --no-rebuild
+    - env
     - pushd $(meson install --no-rebuild -n |& grep -m1 Installing | awk '{print $NF}' | sed -nE 's#(.*/stage/).*#\1#p')/share/stdhmm/examples/
     - PKG_CONFIG_PATH=../../../lib64/pkgconfig meson build-demo
     - cd build-demo/
