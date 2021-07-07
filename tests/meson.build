@@ -82,10 +82,11 @@ test('viterbi decodes octave model',
 
 # training.h : forward
 
-test('forward algorithm coin-flip model',
+test('forward and backward algorithms for coin-flip model',
      executable(
-       'forward-coinflip',
-       'forward-coinflip.c',
+       'forward-backward-coinflip',
+       'forward-backward-coinflip.c',
+       dependencies : libm,	# exp()
        link_with : libstdhmm,
        include_directories : inc),
      suite: 'training')
