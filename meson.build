@@ -8,7 +8,9 @@ inc = include_directories('include/stdhmm')
 src = ['src/model.c',
        'src/ptr-internal.c',
        'src/trellis-internal.c',
-       'src/decoding.c']
+       'src/decoding.c',
+       'src/matrix-internal.c',
+       'src/training.c']
 libstdhmm = library('stdhmm',
 		    src,
 		    include_directories : inc,

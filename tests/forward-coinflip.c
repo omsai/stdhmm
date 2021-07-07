@@ -5,8 +5,7 @@
 #include <stdlib.h>		/* malloc, free */
 
 #include "model.h"		/* model_t */
-#include "helper-trellis.h"
-#include "training.h"		/* forward */
+#include "matrix-internal.h"	/* forward_fill_matrix */
 
 int
 main() {
@@ -32,10 +31,10 @@ main() {
   observations[2] = TAILS;
   observations[3] = TAILS;
   observations[4] = TAILS;
-  trellis_t* trellis = NULL;
-  trellis_init(&trellis, get_n_states(model), len);
-  assert(trellis != NULL);
-  forward_fill_trellis(trellis, observations, model, len);
+  matrix_t* matrix = NULL;
+  matrix_init(&matrix, N_STATES, len);
+  assert(matrix != NULL);
+  forward_fill_matrix(matrix, observations, model, len);
 
   double expected[5][2] =
     {
@@ -48,21 +47,21 @@ main() {
     };
 
   /* Assertions don't print actual values. */
-  fprintf(stderr, "Trellis states\n i  obs     actual   expected\n");
+  fprintf(stderr, "Matrix states\n i   st     actual   expected\n");
   for (size_t i = 0; i < len; ++i)
     for (int state = FAIR; state < N_STATES; ++state)
       fprintf(stderr, "%2zu : %d -> %8.5f [%9.5f ]\n",
-	      i, observations[i],
-	      trlp(trellis, i, state),
+	      i, state,
+	      matrix->cells[state][i],
 	      expected[i][state]);
   
   const double tol = 1e-5;
   for (size_t i = 0; i < len; ++i)
     for (int state = FAIR; state < N_STATES; ++state)
-      assert(fabs(trlp(trellis, i, state) - expected[i][state]) < tol);
+      assert(fabs(matrix->cells[state][i] - expected[i][state]) < tol);
 
-  trellis_destroy(&trellis);
-  assert(trellis == NULL);
+  matrix_destroy(&matrix);
+  assert(matrix == NULL);
 
   free(observations);
   model_destroy(&model);
