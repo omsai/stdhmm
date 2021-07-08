@@ -5,9 +5,10 @@
 
 #include "model.h"		/* model_t */
 
-/* Forward algorithm. */
+/* Baum-Welch algorithm. */
 
-typedef struct trellis_st trellis_t;
-void viterbi(int* ret, int* obs, model_t* hmm, size_t len);
+typedef struct matrix_st matrix_t;
+void baum_welch_single(matrix_t* fwd, matrix_t* bkw, int* obs, model_t* hmm,
+		       size_t len);
 
 #endif	/* TRAINING_H */

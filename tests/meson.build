@@ -90,3 +90,11 @@ test('forward and backward algorithms for coin-flip model',
        link_with : libstdhmm,
        include_directories : inc),
      suite: 'training')
+
+test('baum-welch algorithm for coin-flip model',
+     executable(
+       'baum_welch-coinflip',
+       'baum_welch-coinflip.c',
+       link_with : libstdhmm,
+       include_directories : inc),
+     suite: 'training')

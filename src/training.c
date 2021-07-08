@@ -33,6 +33,7 @@ forward_fill_matrix(matrix_t* matrix, int* obs, model_t* hmm, size_t len)
 }
 
 /* Backward algorithm */
+
 void
 backward_fill_matrix(matrix_t* matrix, int* obs, model_t* hmm, size_t len)
 {
@@ -61,4 +62,104 @@ backward_fill_matrix(matrix_t* matrix, int* obs, model_t* hmm, size_t len)
    * updates for emissions or transitions.  A unit test separately calculates
    * the -1 column to confirm equate the forward and backward total
    * probabilities. */
+}
+
+/* Baum-Welch algorithm */
+
+void
+update_emissions(matrix_t* fwd, matrix_t* bkw, int* obs, model_t* hmm,
+		 size_t len)
+{
+  /* Sum probabilities by observation state.  Because we're adding
+   * probabilities and not multiplying, avoid log-transform until the end. */
+  double emis[get_n_states(hmm)][get_n_obs(hmm)];
+  double row_sums[get_n_states(hmm)];
+  /* Initialize values to zero. */
+  for (model_n_t state = 0; state < get_n_states(hmm); ++state) {
+    row_sums[state] = 0;
+    for (model_n_t ob = 0; ob < get_n_obs(hmm); ++ob) {
+      emis[state][ob] = 0;
+    }
+  }
+  /* Sum probabilities along observations. */
+  for (size_t i = 0; i < len; ++i) {
+    for (model_n_t state = 0; state < get_n_states(hmm); ++state) {
+      /* Multiply forward and backward matrices, remove log-transform, and sum
+       * into emission matrix. */
+      emis[state][obs[i]] += exp(fwd->cells[state][i] +
+				 bkw->cells[state][i]);
+    }
+  }
+  /* Row sums will be used to normalize the emission matrix. */
+  for (model_n_t state = 0; state < get_n_states(hmm); ++state) {
+    for (model_n_t ob = 0; ob < get_n_obs(hmm); ++ob) {
+      row_sums[state] += emis[state][ob];
+    }
+  }
+  /* Normalize the emissions and update. */
+  for (model_n_t state = 0; state < get_n_states(hmm); ++state) {
+    for (model_n_t ob = 0; ob < get_n_obs(hmm); ++ob) {
+      /* Store new (emis / row_sums) matrix with log-transform. */
+      set_prob_emis(&hmm, state, ob,
+		    log(emis[state][ob]) -
+		    log(row_sums[state]));
+    }
+  }
+}
+
+void
+update_transitions(matrix_t* fwd, matrix_t* bkw, int* obs, model_t* hmm,
+		   size_t len)
+{
+  /* Sum probabilities by transition state.  Because we're adding probabilities
+   * and not multiplying, avoid log-transform until the end. */
+  double trans[get_n_states(hmm)][get_n_states(hmm)];
+  double row_sums[get_n_states(hmm)];
+  /* Initialize values to zero. */
+  for (model_n_t from = 0; from < get_n_states(hmm); ++from) {
+    row_sums[from] = 0;
+    for (model_n_t to = 0; to < get_n_states(hmm); ++to) {
+      trans[from][to] = 0;
+    }
+  }
+  /* Sum observation transitions. */
+  for (size_t i = 0; i < len - 1; ++i) {
+    for (model_n_t from = 0; from < get_n_states(hmm); ++from) {
+      for (model_n_t to = 0; to < get_n_states(hmm); ++to) {
+	/* Multiply forward i into backward i+1 matrices via transition and
+	 * emission.  Remove log-transform for building the new transition
+	 * matrix.  Note that results are transposed by storing them as
+	 * trans[to][from] instead of trans[from][to]. */
+	trans[to][from] += exp(fwd->cells[from][i] +
+			       get_prob_trans(hmm, from, to) +
+			       get_prob_emis(hmm, to, obs[i+1]) +
+			       bkw->cells[to][i+1]);
+      }
+    }
+  }
+  /* Row sums will be used to normalize the transition matrix. */
+  for (model_n_t from = 0; from < get_n_states(hmm); ++from) {
+    for (model_n_t to = 0; to < get_n_states(hmm); ++to) {
+      row_sums[from] += trans[from][to];
+    }
+  }
+  /* Normalize the transitions and update. */
+  for (model_n_t from = 0; from < get_n_states(hmm); ++from) {
+    for (model_n_t to = 0; to < get_n_states(hmm); ++to) {
+      /* Store new (trans / row_sums) matrix with log-transform. */
+      set_prob_trans(&hmm, from, to,
+		     log(trans[from][to]) -
+		     log(row_sums[from]));
+    }
+  }
+}
+
+void
+baum_welch_single(matrix_t* fwd, matrix_t* bkw, int* obs, model_t* hmm,
+		  size_t len)
+{
+  forward_fill_matrix(fwd, obs, hmm, len);
+  backward_fill_matrix(bkw, obs, hmm, len);
+  update_emissions(fwd, bkw, obs, hmm, len);
+  update_transitions(fwd, bkw, obs, hmm, len);
 }

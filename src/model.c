@@ -142,6 +142,12 @@ get_n_states(model_t* hmm)
   return hmm->n_states;
 }
 
+model_n_t
+get_n_obs(model_t* hmm)
+{
+  return hmm->n_obs;
+}
+
 double
 get_prob_start(model_t* hmm, model_n_t state)
 {
@@ -158,4 +164,16 @@ double
 get_prob_emis(model_t* hmm, model_n_t state, model_n_t obs)
 {
   return hmm->emis[state][obs];
+}
+
+void
+set_prob_trans(model_t** hmm, model_n_t from, model_n_t to, double log_prob)
+{
+  (*hmm)->trans[from][to] = log_prob;
+}
+
+void
+set_prob_emis(model_t** hmm, model_n_t state, model_n_t obs, double log_prob)
+{
+  (*hmm)->emis[state][obs] = log_prob;
 }
