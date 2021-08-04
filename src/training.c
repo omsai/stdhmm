@@ -1,6 +1,7 @@
 /* Alphabetize, unless there's a compelling reason. */
-#include <math.h>		/* exp, log */
+#include <math.h>		/* INFINITY */
 
+#include "log_sum_exp-internal.h"
 #include "matrix-internal.h"
 
 /* Forward algorithm */
@@ -20,14 +21,15 @@ forward_fill_matrix(matrix_t* matrix, int* obs, model_t* hmm, size_t len)
     /* Sum the product of transition edges with the previous column,
      * then multiply with emission. */
     for (model_n_t state = 0; state < get_n_states(hmm); ++state) {
-      double sum = 0;
+      double log_sum = 0.0 - INFINITY;
       for (model_n_t state_prev = 0; state_prev < get_n_states(hmm);
 	   ++state_prev) {
-	sum +=
-	  exp(matrix->cells[state_prev][i-1] +
-	      get_prob_trans(hmm, state_prev, state));
+	log_sum =
+	  log_sum_exp(log_sum,
+		      matrix->cells[state_prev][i-1] +
+		      get_prob_trans(hmm, state_prev, state));
       }
-      matrix->cells[state][i] = log(sum) + get_prob_emis(hmm, state, obs[i]);
+      matrix->cells[state][i] = log_sum + get_prob_emis(hmm, state, obs[i]);
     }
   }
 }
@@ -47,15 +49,16 @@ backward_fill_matrix(matrix_t* matrix, int* obs, model_t* hmm, size_t len)
     /* Sum the product of transition edges with the previous column,
      * then multiply with emission. */
     for (model_n_t state = 0; state < get_n_states(hmm); ++state) {
-      double sum = 0;
+      double log_sum = 0.0 - INFINITY;
       for (model_n_t state_next = 0; state_next < get_n_states(hmm);
 	   ++state_next) {
-	sum +=
-	  exp(get_prob_trans(hmm, state, state_next) +
-	      get_prob_emis(hmm, state_next, obs[i+1]) +
-	      matrix->cells[state_next][i+1]);
+	log_sum =
+	  log_sum_exp(log_sum,
+		      get_prob_trans(hmm, state, state_next) +
+		      get_prob_emis(hmm, state_next, obs[i+1]) +
+		      matrix->cells[state_next][i+1]);
       }
-      matrix->cells[state][i] = log(sum);
+      matrix->cells[state][i] = log_sum;
     }
   }
   /* Don't calculate the -1 column because it's not used in any Baum-Welch
@@ -71,38 +74,40 @@ update_emissions(matrix_t* fwd, matrix_t* bkw, int* obs, model_t* hmm,
 		 size_t len)
 {
   /* Sum probabilities by observation state.  Because we're adding
-   * probabilities and not multiplying, avoid log-transform until the end. */
+   * probabilities and not multiplying, use log_sum_exp. */
   double emis[get_n_states(hmm)][get_n_obs(hmm)];
   double row_sums[get_n_states(hmm)];
   /* Initialize values to zero. */
   for (model_n_t state = 0; state < get_n_states(hmm); ++state) {
-    row_sums[state] = 0;
+    row_sums[state] = 0.0 - INFINITY;
     for (model_n_t ob = 0; ob < get_n_obs(hmm); ++ob) {
-      emis[state][ob] = 0;
+      emis[state][ob] = 0.0 - INFINITY;
     }
   }
   /* Sum probabilities along observations. */
   for (size_t i = 0; i < len; ++i) {
     for (model_n_t state = 0; state < get_n_states(hmm); ++state) {
-      /* Multiply forward and backward matrices, remove log-transform, and sum
-       * into emission matrix. */
-      emis[state][obs[i]] += exp(fwd->cells[state][i] +
-				 bkw->cells[state][i]);
+      /* Multiply forward and backward matrices, and sum into emission
+       * matrix. */
+      emis[state][obs[i]] =
+	log_sum_exp(emis[state][obs[i]],
+		    fwd->cells[state][i] +
+		    bkw->cells[state][i]);
     }
   }
   /* Row sums will be used to normalize the emission matrix. */
   for (model_n_t state = 0; state < get_n_states(hmm); ++state) {
     for (model_n_t ob = 0; ob < get_n_obs(hmm); ++ob) {
-      row_sums[state] += emis[state][ob];
+      row_sums[state] = log_sum_exp(row_sums[state], emis[state][ob]);
     }
   }
   /* Normalize the emissions and update. */
   for (model_n_t state = 0; state < get_n_states(hmm); ++state) {
     for (model_n_t ob = 0; ob < get_n_obs(hmm); ++ob) {
-      /* Store new (emis / row_sums) matrix with log-transform. */
+      /* Store new (emis / row_sums) matrix. */
       set_prob_emis(&hmm, state, ob,
-		    log(emis[state][ob]) -
-		    log(row_sums[state]));
+		    emis[state][ob] -
+		    row_sums[state]);
     }
   }
 }
@@ -112,14 +117,14 @@ update_transitions(matrix_t* fwd, matrix_t* bkw, int* obs, model_t* hmm,
 		   size_t len)
 {
   /* Sum probabilities by transition state.  Because we're adding probabilities
-   * and not multiplying, avoid log-transform until the end. */
+   * and not multiplying, use log_sum_exp. */
   double trans[get_n_states(hmm)][get_n_states(hmm)];
   double row_sums[get_n_states(hmm)];
   /* Initialize values to zero. */
   for (model_n_t from = 0; from < get_n_states(hmm); ++from) {
-    row_sums[from] = 0;
+    row_sums[from] = 0.0 - INFINITY;
     for (model_n_t to = 0; to < get_n_states(hmm); ++to) {
-      trans[from][to] = 0;
+      trans[from][to] = 0.0 - INFINITY;
     }
   }
   /* Sum observation transitions. */
@@ -127,29 +132,30 @@ update_transitions(matrix_t* fwd, matrix_t* bkw, int* obs, model_t* hmm,
     for (model_n_t from = 0; from < get_n_states(hmm); ++from) {
       for (model_n_t to = 0; to < get_n_states(hmm); ++to) {
 	/* Multiply forward i into backward i+1 matrices via transition and
-	 * emission.  Remove log-transform for building the new transition
-	 * matrix.  Note that results are transposed by storing them as
+	 * emission.  Note that results are transposed by storing them as
 	 * trans[to][from] instead of trans[from][to]. */
-	trans[to][from] += exp(fwd->cells[from][i] +
-			       get_prob_trans(hmm, from, to) +
-			       get_prob_emis(hmm, to, obs[i+1]) +
-			       bkw->cells[to][i+1]);
+	trans[to][from] =
+	  log_sum_exp(trans[to][from],
+		      fwd->cells[from][i] +
+		      get_prob_trans(hmm, from, to) +
+		      get_prob_emis(hmm, to, obs[i+1]) +
+		      bkw->cells[to][i+1]);
       }
     }
   }
   /* Row sums will be used to normalize the transition matrix. */
   for (model_n_t from = 0; from < get_n_states(hmm); ++from) {
     for (model_n_t to = 0; to < get_n_states(hmm); ++to) {
-      row_sums[from] += trans[from][to];
+      row_sums[from] = log_sum_exp(row_sums[from], trans[from][to]);
     }
   }
   /* Normalize the transitions and update. */
   for (model_n_t from = 0; from < get_n_states(hmm); ++from) {
     for (model_n_t to = 0; to < get_n_states(hmm); ++to) {
-      /* Store new (trans / row_sums) matrix with log-transform. */
+      /* Store new (trans / row_sums) matrix. */
       set_prob_trans(&hmm, from, to,
-		     log(trans[from][to]) -
-		     log(row_sums[from]));
+		     trans[from][to] -
+		     row_sums[from]);
     }
   }
 }

@@ -10,6 +10,7 @@ src = ['src/model.c',
        'src/trellis-internal.c',
        'src/decoding.c',
        'src/matrix-internal.c',
+       'src/log_sum_exp-internal.c',
        'src/training.c']
 libstdhmm = library('stdhmm',
 		    src,
