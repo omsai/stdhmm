@@ -11,7 +11,9 @@ src = ['src/model.c',
        'src/decoding.c',
        'src/matrix-internal.c',
        'src/log_sum_exp-internal.c',
-       'src/training.c']
+       'src/training.c',
+       'src/random-internal.c',
+       'src/simulation.c']
 libstdhmm = library('stdhmm',
 		    src,
 		    include_directories : inc,

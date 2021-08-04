@@ -98,3 +98,13 @@ test('baum-welch algorithm for coin-flip model',
        link_with : libstdhmm,
        include_directories : inc),
      suite : 'training')
+
+# simulation.h : internal API
+
+test('random_draw generates uniform distribution',
+     executable(
+       'random-draw',
+       'random-draw.c',
+       link_with : libstdhmm,
+       include_directories : inc),
+    suite : 'simulation')
