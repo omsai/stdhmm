@@ -1,6 +1,5 @@
 #include <assert.h>		/* assert */
 #include <limits.h>		/* ULONG_MAX */
-#include <locale.h>		/* setlocale */
 #include <math.h>		/* fabs */
 #include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* NULL */
@@ -19,8 +18,8 @@ main () {
     sum += random_draw(&gen) * 1.0 / ULONG_MAX;
   }
   double avg = sum / N;
-  setlocale(LC_NUMERIC, ""); /* Add locale commas between large integer. */
-  fprintf(stderr, "Average of %'zu draws from uniform [0, 1] = %f\n", N, avg);
+  fprintf(stderr, "Average of %0.e draws from uniform [0, 1] = %f\n",
+	  (double)N, avg);
   double tol = 1e-3;
   assert(fabs(avg - 0.5) < tol);
 
@@ -31,7 +30,8 @@ main () {
     sum += (random_draw(&gen) % 9) * 1.0;
   }
   avg = sum / N;
-  fprintf(stderr, "Average of %'zu draws from {0, 1, ..., 8} = %f\n", N, avg);
+  fprintf(stderr, "Average of %0.e draws from {0, 1, ..., 8} = %f\n",
+	  (double)N, avg);
   assert(fabs(avg - 4) < tol);
 
   random_destroy(&gen);
