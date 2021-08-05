@@ -1,8 +1,7 @@
 #include "simulation.h"
 
 void
-simulate(model_n_t* obs, model_n_t* states, model_t* hmm, size_t len,
-	 prng_t* gen)
+simulate(int* obs, int* states, model_t* hmm, size_t len, prng_t* gen)
 {
   /* Generate the initial hidden value and corresponding emitted
      observation. */

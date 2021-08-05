@@ -8,7 +8,6 @@
 #include "model.h"		/* model_t */
 #include "random.h"		/* prng_t */
 
-void simulate(model_n_t* obs, model_n_t* states, model_t* hmm, size_t len,
-	      prng_t* gen);
+void simulate(int* obs, int* states, model_t* hmm, size_t len, prng_t* gen);
 
 #endif	/* SIMULATION_H */
