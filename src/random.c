@@ -1,6 +1,8 @@
 #include <limits.h>		/* ULONG_MAX */
+#include <math.h>		/* log */
 #include <stdlib.h>		/* malloc */
 
+#include "log_sum_exp-internal.h"
 #include "ptr-internal.h"
 #include "random.h"
 
@@ -58,15 +60,15 @@ random_draw(prng_t** p)
 }
 
 unsigned char
-random_sample(prng_t** p, double* probs, unsigned char len)
+random_sample(prng_t** p, double* log_probs, unsigned char len)
 {
-  double prob = (random_draw(p) * 1.0) / ULONG_MAX;
+  double log_prob = log((random_draw(p) * 1.0) / ULONG_MAX);
   unsigned char i = 0;
-  for (double cumsum = 0.0;
+  for (double log_cumsum = 0.0 - INFINITY;
        i < len - 1 &&
-	 prob > cumsum &&
-	 prob <= cumsum + probs[i+1];
-       cumsum += probs[i],
+	 log_prob > log_cumsum &&
+	 log_prob <= log_sum_exp(log_cumsum, log_probs[i+1]);
+       log_cumsum += log_sum_exp(log_cumsum, log_probs[i]),
        ++i);
   return i;
 }

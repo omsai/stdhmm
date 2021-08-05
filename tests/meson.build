@@ -105,6 +105,7 @@ test('random_draw generates uniform distribution',
      executable(
        'random-draw',
        'random-draw.c',
+       dependencies : libm,	# exp()
        link_with : libstdhmm,
        include_directories : inc),
     suite : 'simulation')

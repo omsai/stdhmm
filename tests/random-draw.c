@@ -1,6 +1,6 @@
 #include <assert.h>		/* assert */
 #include <limits.h>		/* ULONG_MAX */
-#include <math.h>		/* fabs */
+#include <math.h>		/* exp, fabs, log */
 #include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* NULL */
 
@@ -10,6 +10,7 @@ int
 main () {
   prng_t* gen = NULL;
   random_init(&gen, 123);
+  assert(gen != NULL);
 
   /* Continuous uniform [0, 1] distribution. */
   size_t N = 100000;
@@ -34,9 +35,9 @@ main () {
 	  (double)N, avg);
   assert(fabs(avg - 4) < tol);
 
-  /* Choosing values from array of probabilities */
+  /* Choosing values from a non-uniform array of probabilities. */
   N = 100000;
-  double probs[2] = {0.3, 0.7};
+  double probs[2] = {log(0.3), log(0.7)};
   size_t counts[2] = {0, 0};
   unsigned char len = 2;
   for (size_t i = 0; i < N; ++i) {
@@ -46,13 +47,14 @@ main () {
   for (unsigned char i = 0; i < len; ++i) {
     probs_actual[i] = counts[i] * 1.0 / N;
     fprintf(stderr, "%.1f biased draws of %ds = %f\n",
-	    probs[i], i, probs_actual[i]);
+	    exp(probs[i]), i, probs_actual[i]);
   }
   for (unsigned char i = 0; i < len; ++i) {
     fprintf(stderr, "Checking %ds: %.1f == %f\n", i,
-	    probs[i], probs_actual[i]);
-    assert(fabs(probs[i] - probs_actual[i]) < tol);
+	    exp(probs[i]), probs_actual[i]);
+    assert(fabs(exp(probs[i]) - probs_actual[i]) < tol);
   }
 
   random_destroy(&gen);
+  assert(gen == NULL);
 }
