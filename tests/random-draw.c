@@ -4,7 +4,7 @@
 #include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* NULL */
 
-#include "random-internal.h"	/* random_init random_draw random_destroy */
+#include "random.h"	  /* random_init random_draw random_destroy */
 
 int
 main () {
@@ -33,6 +33,26 @@ main () {
   fprintf(stderr, "Average of %0.e draws from {0, 1, ..., 8} = %f\n",
 	  (double)N, avg);
   assert(fabs(avg - 4) < tol);
+
+  /* Choosing values from array of probabilities */
+  N = 100000;
+  double probs[2] = {0.3, 0.7};
+  size_t counts[2] = {0, 0};
+  unsigned char len = 2;
+  for (size_t i = 0; i < N; ++i) {
+    ++counts[random_sample(&gen, probs, len)];
+  }
+  double probs_actual[2] = {0.0, 0.0};
+  for (unsigned char i = 0; i < len; ++i) {
+    probs_actual[i] = counts[i] * 1.0 / N;
+    fprintf(stderr, "%.1f biased draws of %ds = %f\n",
+	    probs[i], i, probs_actual[i]);
+  }
+  for (unsigned char i = 0; i < len; ++i) {
+    fprintf(stderr, "Checking %ds: %.1f == %f\n", i,
+	    probs[i], probs_actual[i]);
+    assert(fabs(probs[i] - probs_actual[i]) < tol);
+  }
 
   random_destroy(&gen);
 }

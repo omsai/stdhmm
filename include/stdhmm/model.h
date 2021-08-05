@@ -15,12 +15,18 @@ void model_destroy(model_t** hmm);
 
 model_n_t get_n_states(model_t* hmm);
 model_n_t get_n_obs(model_t* hmm);
+
 double get_prob_start(model_t* hmm, model_n_t state);
 double get_prob_trans(model_t* hmm, model_n_t from, model_n_t to);
 double get_prob_emis(model_t* hmm, model_n_t state, model_n_t obs);
+
 void set_prob_trans(model_t** hmm, model_n_t from, model_n_t to,
 		    double log_prob);
 void set_prob_emis(model_t** hmm, model_n_t state, model_n_t obs,
 		   double log_prob);
+
+double* get_prob_start_all(model_t* hmm);
+double* get_prob_trans_all(model_t* hmm, model_n_t from);
+double* get_prob_emis_all(model_t* hmm, model_n_t state);
 
 #endif	/* MODEL_H */

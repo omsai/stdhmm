@@ -177,3 +177,22 @@ set_prob_emis(model_t** hmm, model_n_t state, model_n_t obs, double log_prob)
 {
   (*hmm)->emis[state][obs] = log_prob;
 }
+
+double*
+get_prob_start_all(model_t* hmm)
+{
+  return hmm->start;
+}
+
+
+double*
+get_prob_trans_all(model_t* hmm, model_n_t from)
+{
+  return hmm->trans[from];
+}
+
+double*
+get_prob_emis_all(model_t* hmm, model_n_t state)
+{
+  return hmm->emis[state];
+}

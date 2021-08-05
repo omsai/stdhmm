@@ -12,7 +12,7 @@ src = ['src/model.c',
        'src/matrix-internal.c',
        'src/log_sum_exp-internal.c',
        'src/training.c',
-       'src/random-internal.c',
+       'src/random.c',
        'src/simulation.c']
 libstdhmm = library('stdhmm',
 		    src,
@@ -22,7 +22,8 @@ libstdhmm = library('stdhmm',
 install_headers(['include/stdhmm/stdhmm.h',
 		 'include/stdhmm/model.h',
 		 'include/stdhmm/decoding.h',
-		 'include/stdhmm/training.h'], subdir : 'stdhmm')
+		 'include/stdhmm/training.h',
+		 'include/stdhmm/simulation.h'], subdir : 'stdhmm')
 pkg = import('pkgconfig')
 pkg.generate(libstdhmm)
 install_data(['examples/demo.c',

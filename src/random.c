@@ -1,7 +1,8 @@
-#include "ptr-internal.h"
-#include "random-internal.h"
-
+#include <limits.h>		/* ULONG_MAX */
 #include <stdlib.h>		/* malloc */
+
+#include "ptr-internal.h"
+#include "random.h"
 
 /* The C standard library lacks any thread-safe implementation of a
    random number generator and we don't want to rely on the POSIX
@@ -37,7 +38,7 @@ random_init(prng_t** generator, unsigned long seed)
    http://lomont.org/papers/2008/Lomont_PRNG_2008.pdf */
 
 unsigned long
-random_draw(prng_t **p)
+random_draw(prng_t** p)
 {
   unsigned long a, b, c, d;
 
@@ -54,6 +55,20 @@ random_draw(prng_t **p)
     a ^ b ^ d ^ (a << 2) ^ (b << 18) ^ (c << 28);
 
   return (*p)->state[(*p)->index];
+}
+
+unsigned char
+random_sample(prng_t** p, double* probs, unsigned char len)
+{
+  double prob = (random_draw(p) * 1.0) / ULONG_MAX;
+  unsigned char i = 0;
+  for (double cumsum = 0.0;
+       i < len - 1 &&
+	 prob > cumsum &&
+	 prob <= cumsum + probs[i+1];
+       cumsum += probs[i],
+       ++i);
+  return i;
 }
 
 void

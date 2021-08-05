@@ -6,8 +6,9 @@
 #include <stddef.h>		/* size_t */
 
 #include "model.h"		/* model_t */
+#include "random.h"		/* prng_t */
 
-void simulate(model_t *hmm, size_t *obs, size_t *state, size_t len,
-	      size_t reps, unsigned long seed);
+void simulate(model_n_t* obs, model_n_t* states, model_t* hmm, size_t len,
+	      prng_t* gen);
 
 #endif	/* SIMULATION_H */
