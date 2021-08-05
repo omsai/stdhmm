@@ -5,7 +5,7 @@
 #include <stdlib.h>		/* malloc, free */
 
 #include "model.h"		/* model_t */
-#include "matrix-internal.h"
+#include "fwd_bkw-internal.h"
 
 int
 main() {

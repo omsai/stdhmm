@@ -1,8 +1,9 @@
 /* Alphabetize, unless there's a compelling reason. */
 #include <math.h>		/* INFINITY */
 
+#include "fwd_bkw-internal.h"
 #include "log_sum_exp-internal.h"
-#include "matrix-internal.h"
+#include "model.h"
 
 /* Forward algorithm */
 
