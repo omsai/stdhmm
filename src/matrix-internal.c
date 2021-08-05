@@ -1,7 +1,7 @@
 #include <stdlib.h>		/* malloc, free, exit */
 
+#include "matrix-internal.h"	/* matrix_t */
 #include "ptr-internal.h"	/* check_ptr */
-#include "matrix-internal.h"
 
 void
 matrix_init(matrix_t** matrix, size_t n_rows, size_t len)
