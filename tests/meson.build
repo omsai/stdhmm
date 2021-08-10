@@ -80,6 +80,17 @@ test('viterbi decodes octave model',
        include_directories : inc),
      suite : 'decoding')
 
+# training.h : internal API
+
+test('log_sum_exp (LSE)',
+     executable(
+       'log_sum_exp',
+       'log_sum_exp.c',
+       dependencies : libm,	# exp()
+       link_with : libstdhmm,
+       include_directories : inc),
+     suite : 'training')
+
 # training.h : forward
 
 test('forward and backward algorithms for coin-flip model',
@@ -114,6 +125,14 @@ test('simulate and fit the coin-flip model',
      executable(
        'simulation-coinflip',
        'simulation-coinflip.c',
+       link_with : libstdhmm,
+       include_directories : inc),
+    suite : 'simulation')
+
+test('simulate and fit the TSS HMM model',
+     executable(
+       'simulation-tsshmm',
+       'simulation-tsshmm.c',
        link_with : libstdhmm,
        include_directories : inc),
     suite : 'simulation')
