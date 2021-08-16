@@ -101,13 +101,6 @@ main() {
 	      get_prob_emis(model, state, ob),
 	      get_prob_emis(model_actual, state, ob));
 
-  const double tol = 1e-1;
-  for (size_t ob = NO_SIGNAL; ob < N_OBS; ++ob)
-    for (int state = B; state < N_STATES; ++state)
-      assert(fabs(get_prob_emis(model, state, ob) -
-		  get_prob_emis(model_actual, state, ob)) < tol);
-
-  /* Assertions don't print actual values. */
   fprintf(stderr, "Transition states\n st  st     actual   expected\n");
   for (int from = B; from < N_STATES; ++from)
     for (int to = B; to < N_STATES; ++to)
@@ -115,6 +108,12 @@ main() {
 	      from, to,
 	      get_prob_trans(model, from, to),
 	      get_prob_trans(model_actual, from, to));
+
+  const double tol = 1e-1;
+  for (size_t ob = NO_SIGNAL; ob < N_OBS; ++ob)
+    for (int state = B; state < N_STATES; ++state)
+      assert(fabs(get_prob_emis(model, state, ob) -
+		  get_prob_emis(model_actual, state, ob)) < tol);
 
   for (int from = B; from < N_STATES; ++from)
     for (int to = B; to < N_STATES; ++to)
