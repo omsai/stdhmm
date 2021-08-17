@@ -15,7 +15,8 @@ main() {
   double emis[] = { 0.6, 0.4,
 		    0.45, 0.55 };
   double start[] = { 0.35, 0.65 };
-  int ret = model_init(&model, trans, emis, start, 2, 2);
+
+  int ret = model_init(&model, trans, emis, start, NULL, 2, 2);
   assert(model != NULL);
   assert(ret == 0);
 
@@ -33,6 +34,9 @@ main() {
 
   assert(get_prob_start(model, 0) == log(0.35));
   assert(get_prob_start(model, 1) == log(0.65));
+
+  assert(get_emis_tied(model, 0) == 1);
+  assert(get_emis_tied(model, 1) == 2);
 
   model_destroy(&model);
 

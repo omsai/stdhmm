@@ -1,6 +1,7 @@
 /* Alphabetize, unless there's a compelling reason. */
 #include <math.h>		/* log, exp, fabs */
 #include <stdio.h>		/* fprintf */
+#include <stdint.h>		/* uintptr_t */
 #include <stdlib.h>		/* malloc */
 
 #include "model.h"
@@ -17,6 +18,7 @@ struct model_st {
   double** trans;
   double** emis;
   double* start;
+  model_n_t* emis_tied;
 };
 
 /* Ensure probability rows sum to 1. */
@@ -71,6 +73,7 @@ model_init(model_t** hmm,
 	   const double trans[],
 	   const double emis[],
 	   const double start[],
+	   const model_n_t emis_tied[],
 	   const model_n_t n_states,
 	   const model_n_t n_obs)
 {
@@ -111,6 +114,11 @@ model_init(model_t** hmm,
   for (model_n_t state = 0; state < (*hmm)->n_states; ++state)
     (*hmm)->start[state] = log(start[state]);
 
+  (*hmm)->emis_tied = malloc(sizeof(model_n_t) * n_obs);
+  check_ptr((*hmm)->emis_tied, "emis_tied");
+  for (model_n_t obs = 0; obs < (*hmm)->n_obs; ++obs)
+    (*hmm)->emis_tied[obs] = emis_tied == NULL ? obs+1 : emis_tied[obs];
+
   return 0;
 }
 
@@ -127,10 +135,13 @@ model_destroy(model_t** hmm)
   free((*hmm)->trans);
   free((*hmm)->emis);
   free((*hmm)->start);
+  if ((*hmm)->emis_tied != NULL)
+    free((*hmm)->emis_tied);
 
   (*hmm)->trans = NULL;
   (*hmm)->emis = NULL;
   (*hmm)->start = NULL;
+  (*hmm)->emis_tied = NULL;
 
   free(*hmm);
   *hmm = NULL;
@@ -146,6 +157,15 @@ model_n_t
 get_n_obs(model_t* hmm)
 {
   return hmm->n_obs;
+}
+
+model_n_t
+get_emis_tied(model_t* hmm, model_n_t state)
+{
+  if (hmm->emis_tied == NULL)
+    /* Double cast per https://stackoverflow.com/a/14711516 */
+    return (model_n_t)(uintptr_t)NULL;
+  return hmm->emis_tied[state];
 }
 
 double
@@ -178,12 +198,17 @@ set_prob_emis(model_t** hmm, model_n_t state, model_n_t obs, double log_prob)
   (*hmm)->emis[state][obs] = log_prob;
 }
 
+model_n_t*
+get_emis_tied_all(model_t* hmm)
+{
+  return hmm->emis_tied;
+}
+
 double*
 get_prob_start_all(model_t* hmm)
 {
   return hmm->start;
 }
-
 
 double*
 get_prob_trans_all(model_t* hmm, model_n_t from)

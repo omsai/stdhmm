@@ -15,7 +15,7 @@ main()
   double emis[] = { 0.6, 0.4,
 		    0.4, 0.6 };
   double start[] = { 0.4, 0.6 };
-  int ret = model_init(&model, trans, emis, start, 2, 2);
+  int ret = model_init(&model, trans, emis, start, NULL, 2, 2);
   assert(model != NULL);
   assert(ret == 0);
   model_destroy(&model);
@@ -24,17 +24,17 @@ main()
   /* Add errors to trans line */
   double orig = trans[1];
   trans[1] = 0.1;
-  ret = model_init(&model, trans, emis, start, 2, 2);
+  ret = model_init(&model, trans, emis, start, NULL, 2, 2);
   assert(model == NULL);
   assert(ret == 1);
 
   trans[1] = 0.8;
-  ret = model_init(&model, trans, emis, start, 2, 2);
+  ret = model_init(&model, trans, emis, start, NULL, 2, 2);
   assert(model == NULL);
   assert(ret == 1);
   trans[1] = orig;
 
-  ret = model_init(&model, trans, emis, start, 2, 2);
+  ret = model_init(&model, trans, emis, start, NULL, 2, 2);
   assert(model != NULL);
   assert(ret == 0);
   model_destroy(&model);
@@ -43,12 +43,12 @@ main()
   /* Add errors to emis line */
   orig = emis[2];
   emis[2] = 0.5;
-  ret = model_init(&model, trans, emis, start, 2, 2);
+  ret = model_init(&model, trans, emis, start, NULL, 2, 2);
   assert(model == NULL);
   assert(ret == 1);
   emis[2] = orig;
 
-  ret = model_init(&model, trans, emis, start, 2, 2);
+  ret = model_init(&model, trans, emis, start, NULL, 2, 2);
   assert(model != NULL);
   assert(ret == 0);
   model_destroy(&model);
@@ -57,12 +57,12 @@ main()
   /* Add errors to start line */
   orig = start[0];
   start[0] = 0.5;
-  ret = model_init(&model, trans, emis, start, 2, 2);
+  ret = model_init(&model, trans, emis, start, NULL, 2, 2);
   assert(model == NULL);
   assert(ret == 1);
   start[0] = orig;
 
-  ret = model_init(&model, trans, emis, start, 2, 2);
+  ret = model_init(&model, trans, emis, start, NULL, 2, 2);
   assert(model != NULL);
   assert(ret == 0);
   model_destroy(&model);

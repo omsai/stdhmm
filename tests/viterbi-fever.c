@@ -15,7 +15,7 @@ main() {
 			  0.1, 0.3, 0.6 };
   const double start[] = { 0.6, 0.4 };
   model_t* model = NULL;
-  int ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
+  int ret = model_init(&model, trans, emis, start, NULL, N_STATES, N_OBS);
   assert(model != NULL);
   assert(ret == 0);
 

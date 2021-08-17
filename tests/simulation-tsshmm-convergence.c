@@ -1,10 +1,9 @@
 /* Alphabetize, unless there's a compelling reason. */
 #include <assert.h>		/* assert */
-#include <math.h>		/* fabs, exp */
-#include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* malloc, free */
 
 #include "fwd_bkw-internal.h"
+#include "helper-training.h"
 #include "matrix-internal.h"
 #include "random.h"
 #include "simulation.h"
@@ -21,7 +20,7 @@ main() {
   enum { B, N1, N2, N3, P1, P2, P3, N_STATES };
   const double trans[] =
     {/* B     N1   N2   N3     P1   P2    P3 */
-     0.99, 0.005, 0.0, 0.0, 0.005, 0.0, 0.00, /* B  */
+     0.90, 0.050, 0.0, 0.0, 0.050, 0.0, 0.00, /* B  */
      0.00, 0.000, 1.0, 0.0, 0.000, 0.0, 0.00, /* N1 */
      0.00, 0.000, 0.5, 0.5, 0.000, 0.0, 0.00, /* N2 */
      1.00, 0.000, 0.0, 0.0, 0.000, 0.0, 0.00, /* N3 */
@@ -39,15 +38,16 @@ main() {
      0.15,   0.40,     0.45, /* P2 */
      0.15,   0.40,     0.45, /* P3 */
     };
-  model_t* model = NULL;
+  const model_n_t emis_tied[] = {1, 2, 2, 2, 3, 3, 3};
+  model_t* trained = NULL;
   const double start[] = { 1, 0, 0, 0, 0, 0, 0 };
-  int ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
-  assert(model != NULL);
+  int ret = model_init(&trained, trans, emis, start, emis_tied, N_STATES, N_OBS);
+  assert(trained != NULL);
   assert(ret == 0);
 
-  const double trans_actual[] =
+  const double trans_expected[] =
     {/* B     N1   N2   N3     P1   P2    P3 */
-     0.90, 0.050, 0.0, 0.0, 0.050, 0.0, 0.00, /* B  */
+     0.99, 0.005, 0.0, 0.0, 0.005, 0.0, 0.00, /* B  */
      0.00, 0.000, 1.0, 0.0, 0.000, 0.0, 0.00, /* N1 */
      0.00, 0.000, 0.5, 0.5, 0.000, 0.0, 0.00, /* N2 */
      1.00, 0.000, 0.0, 0.0, 0.000, 0.0, 0.00, /* N3 */
@@ -55,7 +55,7 @@ main() {
      0.00, 0.000, 0.0, 0.0, 0.450, 0.1, 0.45, /* P2 */
      0.50, 0.000, 0.0, 0.0, 0.000, 0.0, 0.50  /* P3 */
     };
-  const double emis_actual[] =
+  const double emis_expected[] =
     {/* ns enriched  depleted */
      0.90,   0.05,     0.05, /* B  */
      0.09,   0.90,     0.01, /* N1 */
@@ -65,10 +65,10 @@ main() {
      0.10,   0.45,     0.45, /* P2 */
      0.10,   0.45,     0.45, /* P3 */
     };
-  model_t* model_actual = NULL;
-  ret = model_init(&model_actual, trans_actual, emis_actual, start,
+  model_t* expected = NULL;
+  ret = model_init(&expected, trans_expected, emis_expected, start, emis_tied,
 		   N_STATES, N_OBS);
-  assert(model_actual != NULL);
+  assert(expected != NULL);
   assert(ret == 0);
 
   /* Arguments to simulate. */
@@ -88,37 +88,11 @@ main() {
   assert(bkw != NULL);
 
   for (size_t i = 0; i < 150; ++i) {
-    simulate(obs, states, model_actual, len, gen);
-    baum_welch_single(fwd, bkw, obs, model, len);
+    simulate(obs, states, expected, len, gen);
+    baum_welch_single(fwd, bkw, obs, trained, len);
   }
 
-  /* Assertions don't print actual values. */
-  fprintf(stderr, "Emission states\n ob  st     actual   expected\n");
-  for (size_t ob = NO_SIGNAL; ob < N_OBS; ++ob)
-    for (int state = B; state < N_STATES; ++state)
-      fprintf(stderr, "%2zu : %d -> %8.5f [%9.5f ]\n",
-	      ob, state,
-	      get_prob_emis(model, state, ob),
-	      get_prob_emis(model_actual, state, ob));
-
-  fprintf(stderr, "Transition states\n st  st     actual   expected\n");
-  for (int from = B; from < N_STATES; ++from)
-    for (int to = B; to < N_STATES; ++to)
-      fprintf(stderr, "%2d : %d -> %8.5f [%9.5f ]\n",
-	      from, to,
-	      get_prob_trans(model, from, to),
-	      get_prob_trans(model_actual, from, to));
-
-  const double tol = 1e-1;
-  for (size_t ob = NO_SIGNAL; ob < N_OBS; ++ob)
-    for (int state = B; state < N_STATES; ++state)
-      assert(fabs(get_prob_emis(model, state, ob) -
-		  get_prob_emis(model_actual, state, ob)) < tol);
-
-  for (int from = B; from < N_STATES; ++from)
-    for (int to = B; to < N_STATES; ++to)
-      assert(fabs(get_prob_trans(model, from, to) -
-		  get_prob_trans(model_actual, from, to)) < tol);
+  assert(print_and_check_model(trained, expected, 0.1));
 
   matrix_destroy(&fwd);
   matrix_destroy(&bkw);
@@ -130,10 +104,10 @@ main() {
   random_destroy(&gen);
   assert(gen == NULL);
 
-  model_destroy(&model);
-  model_destroy(&model_actual);
-  assert(model == NULL);
-  assert(model_actual == NULL);
+  model_destroy(&trained);
+  model_destroy(&expected);
+  assert(trained == NULL);
+  assert(expected == NULL);
 
   return 0;
 }

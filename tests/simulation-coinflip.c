@@ -21,7 +21,7 @@ main() {
 			  0.3, 0.7 };
   const double start[] = { 0.5, 0.5 };
   model_t* model = NULL;
-  int ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
+  int ret = model_init(&model, trans, emis, start, NULL, N_STATES, N_OBS);
   assert(model != NULL);
   assert(ret == 0);
 
@@ -30,7 +30,7 @@ main() {
   const double emis_actual[] = { 0.5, 0.5,
 				 0.1, 0.9 };
   model_t* model_actual = NULL;
-  ret = model_init(&model_actual, trans_actual, emis_actual, start,
+  ret = model_init(&model_actual, trans_actual, emis_actual, start, NULL,
 		   N_STATES, N_OBS);
   assert(model_actual != NULL);
   assert(ret == 0);

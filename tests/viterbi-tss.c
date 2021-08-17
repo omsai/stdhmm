@@ -86,7 +86,7 @@ main() {
   start[B] = 1.0;
 
   model_t* model = NULL;
-  int ret = model_init(&model, trans, emis, start, N_STATES, N_OBS);
+  int ret = model_init(&model, trans, emis, start, NULL, N_STATES, N_OBS);
   assert(model != NULL);
   assert(ret == 0);
 

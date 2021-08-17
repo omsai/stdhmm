@@ -129,10 +129,22 @@ test('simulate and fit the coin-flip model',
        include_directories : inc),
     suite : 'simulation')
 
-test('simulate and fit the TSS HMM model',
+test('TSS HMM model parameters do not drift',
      executable(
-       'simulation-tsshmm',
-       'simulation-tsshmm.c',
+       'simulation-tsshmm-stability',
+       ['simulation-tsshmm-stability.c',
+	'helper-training.c'],
+       dependencies : libm,	# exp()
+       link_with : libstdhmm,
+       include_directories : inc),
+    suite : 'simulation')
+
+test('TSS HMM model converges to true parameters',
+     executable(
+       'simulation-tsshmm-convergence',
+       ['simulation-tsshmm-convergence.c',
+	'helper-training.c'],
+       dependencies : libm,	# exp()
        link_with : libstdhmm,
        include_directories : inc),
     suite : 'simulation')
