@@ -50,7 +50,7 @@ main() {
   assert(fwd != NULL);
   assert(bkw != NULL);
 
-  for (size_t i = 0; i < 500; ++i) {
+  for (size_t i = 0; i < 30; ++i) {
     simulate(obs, states, expected, len, gen);
     baum_welch_single(fwd, bkw, obs, actual, len);
   }
