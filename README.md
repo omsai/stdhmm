@@ -31,6 +31,18 @@ explained in the Nature article by Grewal, Krzywinski and Altman 2020
 - [training.R](training.R) : [Nature
   article]((http://www.nature.com/doifinder/10.1038/ng.3142a)) Baum-Welch
   algorithm.
+- [training_pkg.R](training.R) : [Nature
+  article]((http://www.nature.com/doifinder/10.1038/ng.3142a)) Baum-Welch
+  algorithm as implemented in CRAN HMM package.
+
+## High-level implementation in perl
+
+Martin Krzywinski shared his perl script which you can run with the
+config file:
+
+```console
+./train.pl -configfile=train.conf
+```
 
 ## Low-level implementation in C
 
