@@ -92,7 +92,7 @@ calc_transitions <- function(obs, model, fwd, bkw) {
                 ## \xi_t(x_i, x_j) =
                 ##   \alpha_t(x_i)
                 ##   \hat{T}(x_i, x_j)
-                ##   \hat{E}(x_j, y+{t+1})
+                ##   \hat{E}(x_j, y_{t+1})
                 ##   \beta_{t+1}(x_j)
                 prob[ij, t] <- (
                     fwd[i, t] *
