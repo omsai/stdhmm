@@ -1,4 +1,4 @@
-#!/bin/env perl5.24.1
+#!/bin/env perl
 
 =pod
 
