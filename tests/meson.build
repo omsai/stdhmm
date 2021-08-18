@@ -91,7 +91,7 @@ test('log_sum_exp (LSE)',
        include_directories : inc),
      suite : 'training')
 
-# training.h : forward
+# training.h : forward and backward algorithms
 
 test('forward and backward algorithms for coin-flip model',
      executable(
@@ -101,6 +101,8 @@ test('forward and backward algorithms for coin-flip model',
        link_with : libstdhmm,
        include_directories : inc),
      suite : 'training')
+
+# training.h : Baum-Welch algorithm
 
 test('baum-welch algorithm for coin-flip model',
      executable(
