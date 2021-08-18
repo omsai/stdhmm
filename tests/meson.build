@@ -124,7 +124,9 @@ test('random_draw generates uniform distribution',
 test('simulate and fit the coin-flip model',
      executable(
        'simulation-coinflip',
-       'simulation-coinflip.c',
+       ['simulation-coinflip.c',
+	'helper-training.c'],
+       dependencies : libm,	# exp()
        link_with : libstdhmm,
        include_directories : inc),
     suite : 'simulation')

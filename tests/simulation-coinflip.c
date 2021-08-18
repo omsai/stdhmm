@@ -1,10 +1,9 @@
 /* Alphabetize, unless there's a compelling reason. */
 #include <assert.h>		/* assert */
-#include <math.h>		/* fabs, exp */
-#include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* malloc, free */
 
 #include "fwd_bkw-internal.h"
+#include "helper-training.h"
 #include "matrix-internal.h"
 #include "random.h"
 #include "simulation.h"
@@ -20,19 +19,19 @@ main() {
   const double emis[] = { 0.5, 0.5,
 			  0.3, 0.7 };
   const double start[] = { 0.5, 0.5 };
-  model_t* model = NULL;
-  int ret = model_init(&model, trans, emis, start, NULL, N_STATES, N_OBS);
-  assert(model != NULL);
+  model_t* actual = NULL;
+  int ret = model_init(&actual, trans, emis, start, NULL, N_STATES, N_OBS);
+  assert(actual != NULL);
   assert(ret == 0);
 
-  const double trans_actual[] = { 0.8, 0.2,
-				  0.2, 0.8 };
-  const double emis_actual[] = { 0.5, 0.5,
-				 0.1, 0.9 };
-  model_t* model_actual = NULL;
-  ret = model_init(&model_actual, trans_actual, emis_actual, start, NULL,
+  const double trans_expected[] = { 0.8, 0.2,
+				    0.2, 0.8 };
+  const double emis_expected[] = { 0.5, 0.5,
+				   0.1, 0.9 };
+  model_t* expected = NULL;
+  ret = model_init(&expected, trans_expected, emis_expected, start, NULL,
 		   N_STATES, N_OBS);
-  assert(model_actual != NULL);
+  assert(expected != NULL);
   assert(ret == 0);
 
   /* Arguments to simulate. */
@@ -52,38 +51,11 @@ main() {
   assert(bkw != NULL);
 
   for (size_t i = 0; i < 500; ++i) {
-    simulate(obs, states, model_actual, len, gen);
-    baum_welch_single(fwd, bkw, obs, model, len);
+    simulate(obs, states, expected, len, gen);
+    baum_welch_single(fwd, bkw, obs, actual, len);
   }
 
-  /* Assertions don't print actual values. */
-  fprintf(stderr, "Emission states\n ob  st     actual   expected\n");
-  for (size_t ob = HEADS; ob < N_OBS; ++ob)
-    for (int state = FAIR; state < N_STATES; ++state)
-      fprintf(stderr, "%2zu : %d -> %8.5f [%9.5f ]\n",
-	      ob, state,
-	      get_prob_emis(model, state, ob),
-	      get_prob_emis(model_actual, state, ob));
-
-  const double tol = 1e-1;
-  for (size_t ob = HEADS; ob < N_OBS; ++ob)
-    for (int state = FAIR; state < N_STATES; ++state)
-      assert(fabs(get_prob_emis(model, state, ob) -
-		  get_prob_emis(model_actual, state, ob)) < tol);
-
-  /* Assertions don't print actual values. */
-  fprintf(stderr, "Transition states\n st  st     actual   expected\n");
-  for (int from = FAIR; from < N_STATES; ++from)
-    for (int to = FAIR; to < N_STATES; ++to)
-      fprintf(stderr, "%2d : %d -> %8.5f [%9.5f ]\n",
-	      from, to,
-	      get_prob_trans(model, from, to),
-	      get_prob_trans(model_actual, from, to));
-
-  for (int from = FAIR; from < N_STATES; ++from)
-    for (int to = FAIR; to < N_STATES; ++to)
-      assert(fabs(get_prob_trans(model, from, to) -
-		  get_prob_trans(model_actual, from, to)) < tol);
+  assert(print_and_check_model(actual, expected, 0.1));
 
   matrix_destroy(&fwd);
   matrix_destroy(&bkw);
@@ -95,10 +67,10 @@ main() {
   random_destroy(&gen);
   assert(gen == NULL);
 
-  model_destroy(&model);
-  model_destroy(&model_actual);
-  assert(model == NULL);
-  assert(model_actual == NULL);
+  model_destroy(&actual);
+  model_destroy(&expected);
+  assert(actual == NULL);
+  assert(expected == NULL);
 
   return 0;
 }
