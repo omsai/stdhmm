@@ -122,6 +122,14 @@ test('baum-welch algorithm for TSS HMM model',
        include_directories : inc),
      suite : 'training')
 
+test('baum-welch algorithm is l2-norm monotonic',
+     executable(
+       'baum_welch-monotonic',
+       'baum_welch-monotonic.c',
+       link_with : libstdhmm,
+       include_directories : inc),
+    suite : 'training')
+
 # simulation.h : internal API
 
 test('random_draw generates uniform distribution',
