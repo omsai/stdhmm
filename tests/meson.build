@@ -112,6 +112,16 @@ test('baum-welch algorithm for coin-flip model',
        include_directories : inc),
      suite : 'training')
 
+test('baum-welch algorithm for TSS HMM model',
+     executable(
+       'baum_welch-tsshmm',
+       ['baum_welch-tsshmm.c',
+	'helper-training.c'],
+       dependencies : libm,	# exp()
+       link_with : libstdhmm,
+       include_directories : inc),
+     suite : 'training')
+
 # simulation.h : internal API
 
 test('random_draw generates uniform distribution',
