@@ -64,8 +64,8 @@ backward_fill_matrix(matrix_t* matrix, int* obs, model_t* hmm, size_t len)
   }
   /* Don't calculate the -1 column because it's not used in any Baum-Welch
    * updates for emissions or transitions.  A unit test separately calculates
-   * the -1 column to confirm equate the forward and backward total
-   * probabilities. */
+   * the -1 column to confirm that the forward and backward total probabilities
+   * are equal. */
 }
 
 /* Baum-Welch algorithm */
