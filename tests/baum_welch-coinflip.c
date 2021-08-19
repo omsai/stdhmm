@@ -4,6 +4,7 @@
 #include <stdio.h>		/* fprintf */
 #include <stdlib.h>		/* malloc, free */
 
+#include "helper-training.h"
 #include "training.h"
 #include "matrix-internal.h"
 
@@ -17,9 +18,9 @@ main() {
   const double emis[] = { 0.5, 0.5,
 			  0.3, 0.7 };
   const double start[] = { 0.5, 0.5 };
-  model_t* model = NULL;
-  int ret = model_init(&model, trans, emis, start, NULL, N_STATES, N_OBS);
-  assert(model != NULL);
+  model_t* trained = NULL;
+  int ret = model_init(&trained, trans, emis, start, NULL, N_STATES, N_OBS);
+  assert(trained != NULL);
   assert(ret == 0);
 
   size_t len = 5;
@@ -37,50 +38,24 @@ main() {
   matrix_init(&bkw, N_STATES, len);
   assert(fwd != NULL);
   assert(bkw != NULL);
-  baum_welch_single(fwd, bkw, observations, model, len);
+  baum_welch_single(fwd, bkw, observations, trained, len);
 
-  double expected_emis[2][2] =
-    {
-     /* HEADS, TAILS */
-     {-0.669757, -0.717097},	/* FAIR */
-     {-1.240728, -0.341327}	/* BIASED */
+  const double emis_expected[] =
+    {/* HEADS, TAILS */
+     0.5118329, 0.4881671, /* FAIR */
+     0.2891736, 0.7108264  /* BIASED */
     };
-
-  /* Assertions don't print actual values. */
-  fprintf(stderr, "Emission states\n ob  st     actual   expected\n");
-  for (size_t ob = HEADS; ob < N_OBS; ++ob)
-    for (int state = FAIR; state < N_STATES; ++state)
-      fprintf(stderr, "%2zu : %d -> %8.5f [%9.5f ]\n",
-	      ob, state,
-	      get_prob_emis(model, state, ob),
-	      expected_emis[state][ob]);
-
-  const double tol = 1e-5;
-  for (size_t ob = HEADS; ob < N_OBS; ++ob)
-    for (int state = FAIR; state < N_STATES; ++state)
-      assert(fabs(get_prob_emis(model, state, ob) -
-		  expected_emis[state][ob]) < tol);
-
-  double expected_trans[2][2] =
-    {
-     /* FAIR, BIASED */
-     {-0.446651, -1.021005},	/* FAIR */
-     {-0.861765, -0.548901}	/* BIASED */
+  const double trans_expected[] =
+    {/* FAIR, BIASED */
+     0.5633660, 0.4366340, /* FAIR */
+     0.3490265, 0.6509735  /* BIASED */
     };
-
-  /* Assertions don't print actual values. */
-  fprintf(stderr, "Transition states\n st  st     actual   expected\n");
-  for (int from = FAIR; from < N_STATES; ++from)
-    for (int to = FAIR; to < N_STATES; ++to)
-      fprintf(stderr, "%2d : %d -> %8.5f [%9.5f ]\n",
-	      from, to,
-	      get_prob_trans(model, from, to),
-	      expected_trans[from][to]);
-
-  for (int from = FAIR; from < N_STATES; ++from)
-    for (int to = FAIR; to < N_STATES; ++to)
-      assert(fabs(get_prob_trans(model, from, to) -
-		  expected_trans[from][to]) < tol);
+  model_t* expected = NULL;
+  ret = model_init(&expected, trans_expected, emis_expected, start, NULL,
+		   N_STATES, N_OBS);
+  assert(expected != NULL);
+  assert(ret == 0);
+  assert(print_and_check_model(trained, expected, 1e-5));
 
   matrix_destroy(&fwd);
   matrix_destroy(&bkw);
@@ -88,7 +63,8 @@ main() {
   assert(bkw == NULL);
 
   free(observations);
-  model_destroy(&model);
+  model_destroy(&trained);
+  model_destroy(&expected);
 
   return 0;
 }

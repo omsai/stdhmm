@@ -84,7 +84,7 @@ emissions <- c("H", "T") # Heads, Tails
            .5, .7), 2)))
 
 #' Figure 2
-baumWelch(init, c("H", "H", "T", "T", "T"), 1)
+bw <- baumWelch(init, c("H", "H", "T", "T", "T"), 1)
 
 n_obs <- 10000
 expected <- initHMM(

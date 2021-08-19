@@ -107,7 +107,9 @@ test('forward and backward algorithms for coin-flip model',
 test('baum-welch algorithm for coin-flip model',
      executable(
        'baum_welch-coinflip',
-       'baum_welch-coinflip.c',
+       ['baum_welch-coinflip.c',
+	'helper-training.c'],
+       dependencies : libm,	# exp()
        link_with : libstdhmm,
        include_directories : inc),
      suite : 'training')
