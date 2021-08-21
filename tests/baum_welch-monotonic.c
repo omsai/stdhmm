@@ -38,15 +38,27 @@ main() {
   assert(fwd != NULL);
   assert(bkw != NULL);
 
-  fprintf(stderr, "l2-norm\n");
+  int l2_norm_is_monotonic = 1;
+  int likelihood_is_monotonic = 1;
+  fprintf(stderr, " i   l2-norm   <?  likelihood >?\n");
   double l2_norm_old = baum_welch_single(fwd, bkw, observations, model, len);
-  fprintf(stderr, " 0 : %f\n", l2_norm_old);
-  for (int i = 1; i < 100; ++i) {
+  double likelihood_old = fwd->cells[0][len-1];
+  fprintf(stderr, " 0 : %f      %f\n", l2_norm_old, likelihood_old);
+  for (int i = 1; i < 90; ++i) {
     double l2_norm_new = baum_welch_single(fwd, bkw, observations, model, len);
-    fprintf(stderr, "%2d : %f\n", i, l2_norm_new);
-    assert(l2_norm_new < l2_norm_old);
+    double likelihood_new = fwd->cells[0][len-1];
+    int is_lower_l2_norm = l2_norm_new <= l2_norm_old;
+    int is_higher_likelihood = likelihood_new >= likelihood_old;
+    fprintf(stderr, "%2d : %f  %s  %f  %s\n", i,
+	    l2_norm_new, is_lower_l2_norm ? "  " : "NO",
+	    likelihood_new, is_higher_likelihood ? "  " : "NO");
+    if (! is_lower_l2_norm) l2_norm_is_monotonic = 0;
+    if (! is_higher_likelihood) likelihood_is_monotonic = 0;
     l2_norm_old = l2_norm_new;
+    likelihood_old = likelihood_new;
   }
+  assert(l2_norm_is_monotonic);
+  assert(likelihood_is_monotonic);
 
   matrix_destroy(&fwd);
   matrix_destroy(&bkw);
