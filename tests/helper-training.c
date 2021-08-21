@@ -44,7 +44,7 @@ print_and_check_model(model_t* actual, model_t* expected, double tol)
     " st   trained   expected     diff   <";
   const char fmt_row[] =
     "%2zu : %d -> %7.5f [%8.5f ] %8.5f  %s\n";
-  fprintf(stderr, "\nEmission states\n %s %s %2.2f?\n", "ob", fmt_header, tol);
+  fprintf(stderr, "\nEmission states\n %s %s %1.0e?\n", "ob", fmt_header, tol);
   for (size_t ob = 0; ob < get_n_obs(actual); ++ob)
     for (int state = 0; state < get_n_states(actual); ++state) {
       double diff =
@@ -59,7 +59,7 @@ print_and_check_model(model_t* actual, model_t* expected, double tol)
 	      diff, passed ? "" : "NO");
     }
 
-  fprintf(stderr, "\nTransition states\n %s %s %2.2f?\n", "st", fmt_header, tol);
+  fprintf(stderr, "\nTransition states\n %s %s %1.0e?\n", "st", fmt_header, tol);
   for (size_t from = 0; from < get_n_states(actual); ++from)
     for (int to = 0; to < get_n_states(actual); ++to) {
       double diff =
