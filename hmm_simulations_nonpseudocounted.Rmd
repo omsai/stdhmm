@@ -1,0 +1,651 @@
+---
+title: "markov_models-HMM_pos_simulations"
+author: "Jasleen Grewal"
+date: '2019-21-10'
+#classoption: landscape
+output:
+  pdf_document: default
+  html_document: default
+---
+
+```{r setup, echo=FALSE, eval=TRUE, warning=FALSE,message=FALSE}
+knitr::opts_chunk$set(echo = FALSE, eval=TRUE, warning = FALSE, message = FALSE)
+library(seqHMM); library(dplyr)
+library(knitr); library(ggplot2); library(HMM)
+library(reshape2); library(arrangements)
+library(ggthemes)
+```
+
+```{r}
+#### IMPORTANT FUNCTIONS
+## Simulate x paths
+get_reasonable_hidden_seqs <- function(test_seq, test_hmm){
+  emission_mat = as.data.frame(test_hmm$emissionProbs)
+  transition_mat = as.data.frame(test_hmm$transProbs)
+  my_seq_list = strsplit(test_seq, split="")[[1]]
+  prev_step_hidden =rownames(emission_mat)[emission_mat[, my_seq_list[1]] > 0]
+  for(char_obs in my_seq_list[2:length(my_seq_list)]){
+    valid_latents_this_step = rownames(emission_mat)[emission_mat[, char_obs] > 0]
+    curr_step_hidden = c()
+    for(prev_hid in prev_step_hidden){
+      last_state_in_prev_hid = tail(strsplit(prev_hid, split="-")[[1]], n=1)
+      valid_transitions_last_step = transition_mat[last_state_in_prev_hid, ]
+      valid_transitions_last_step = colnames(valid_transitions_last_step[, valid_transitions_last_step>0])
+      curr_seq = paste(prev_hid, intersect(valid_transitions_last_step, valid_latents_this_step), sep="-")
+      curr_step_hidden = c(curr_step_hidden,curr_seq)
+    }
+    prev_step_hidden = curr_step_hidden
+  }
+  return(prev_step_hidden)
+}
+
+## Compute all possible row paths
+get_reasonable_hidden_seqs <- function(test_seq, test_hmm){
+  emission_mat = as.data.frame(test_hmm$emissionProbs)
+  transition_mat = as.data.frame(test_hmm$transProbs)
+  my_seq_list = strsplit(test_seq, split="")[[1]]
+  prev_step_hidden =rownames(emission_mat)[emission_mat[, my_seq_list[1]] > 0]
+  for(char_obs in my_seq_list[2:length(my_seq_list)]){
+    valid_latents_this_step = rownames(emission_mat)[emission_mat[, char_obs] > 0]
+    curr_step_hidden = c()
+    for(prev_hid in prev_step_hidden){
+      last_state_in_prev_hid = tail(strsplit(prev_hid, split="-")[[1]], n=1)
+      valid_transitions_last_step = transition_mat[last_state_in_prev_hid, ]
+      valid_transitions_last_step = colnames(valid_transitions_last_step[, valid_transitions_last_step>0])
+      curr_seq = paste(prev_hid, intersect(valid_transitions_last_step, valid_latents_this_step), sep="-")
+      curr_step_hidden = c(curr_step_hidden,curr_seq)
+    }
+    prev_step_hidden = curr_step_hidden
+  }
+  return(prev_step_hidden)
+}
+
+## Calculate probability of each row path given the posterior probability matrix
+get_seq_probability <- function(test_seq_list, posterior_prob_matrix){
+  seq_prob_list = c()
+  ret_df = data.frame()
+  for(p in test_seq_list){
+    in_seq = strsplit(p, split="-")[[1]]
+    seq_probabilities = c()
+    for(step_ix in 1:length(in_seq)){
+      step_latent_state = in_seq[step_ix]
+      prob_state = posterior_prob_matrix[step_latent_state, step_ix]
+      seq_probabilities = c(seq_probabilities, prob_state)
+      temp_df = data.frame("sequence"=p, "step_ix" = step_ix, "state_step" = step_latent_state, "prob_state" = prob_state, "prob_by_step" = prod(seq_probabilities))
+      ret_df = rbind(ret_df, temp_df)
+    }
+    #ret_df[ret_df$sequence==p, "sequence_probability"] = prod(seq_probabilities)
+  }
+  return(ret_df)
+}
+#### BALANCING HMM simulated chains by total chain (most of it in a particular state?)
+get_balanced_chainset_length <- function(hmm_used, hidden_list, obs_list, hidden_states){
+  num.chains = dim(hidden_list)[2]; num.iterations = dim(hidden_list)[1]
+  num_chains_per_Istate = as.integer((num.chains)/length(hidden_states))
+
+  threshcount = num.iterations*0.5 ## How many of the states in the sequence must be a particular state?
+  freq_state_per_sample = as.data.frame(summary(hidden_list))
+  freq_state_per_sample$count = as.integer(gsub(".*:\\ *", "", freq_state_per_sample$Freq));
+  freq_state_per_sample$state = gsub("\\ *:.*", "",  freq_state_per_sample$Freq)
+  high_freq_states = na.omit(freq_state_per_sample[freq_state_per_sample$count > threshcount, ])
+
+  for(i in hidden_states){
+    max_state_i_cases = as.character(high_freq_states[high_freq_states$state==i, "Var2"])
+    numeric_case_ix = as.integer(gsub(".*V", "",max_state_i_cases))
+    max_state_i_hidden = hidden_list[, numeric_case_ix]
+    max_state_i_obs = obs_list[, numeric_case_ix]
+  ### If we have already oversample from this initial state, just select the number we want
+    if(length(max_state_i_cases) >= num_chains_per_Istate){
+      if(i == hidden_states[1]){
+        ret_hidden = max_state_i_hidden[, 1:num_chains_per_Istate]
+        ret_obs = max_state_i_obs[, 1:num_chains_per_Istate]
+      }else{
+        ret_hidden = cbind(ret_hidden, max_state_i_hidden[, 1:num_chains_per_Istate])
+        ret_obs = cbind(ret_obs, max_state_i_obs[, 1:num_chains_per_Istate])
+      }
+    }else{
+      ### Otherwise generate the required amount of new samples too
+      req_samples = num_chains_per_Istate - length(max_state_i_cases)
+      while(req_samples > 0){
+        new_hidden = simHMM(hmm_used, num.iterations); ### Sometimes this may not have a particular state entirely!
+        while(!(i %in% unique(new_hidden$states))){
+          new_hidden = simHMM(hmm_used, num.iterations); ### Sometimes this may not have a particular state entirely!
+        }
+        if(as.integer(table(new_hidden$states)[i]) > threshcount){
+          max_state_i_hidden = cbind(max_state_i_hidden, new_hidden$states)
+          max_state_i_obs = cbind(max_state_i_obs, new_hidden$observation)
+          req_samples = req_samples - 1
+        }
+      }
+      if(i == hidden_states[1]){
+        ret_hidden = max_state_i_hidden
+        ret_obs = max_state_i_obs
+      }else{
+        ret_hidden = cbind(ret_hidden, max_state_i_hidden)
+        ret_obs = cbind(ret_obs, max_state_i_obs)
+      }
+    }
+  }
+
+  freq_state_per_sample = as.data.frame(summary(ret_hidden))
+  freq_state_per_sample$count = as.integer(gsub(".*:\\ *", "", freq_state_per_sample$Freq));
+  freq_state_per_sample$state = gsub("\\ *:.*", "",  freq_state_per_sample$Freq)
+  high_freq_states = na.omit(freq_state_per_sample[freq_state_per_sample$count > threshcount, ])
+  print(table(high_freq_states$state))
+  return(cbind(ret_hidden, ret_obs))
+}
+
+#### BALANCING HMM simulated CHAINS  by initial state
+get_balanced_chainset <- function(hmm_used, hidden_list, obs_list, hidden_states){
+  num.chains = dim(hidden_list)[2]; num.iterations = dim(hidden_list)[1]
+  num_chains_per_Istate = as.integer((num.chains)/length(hidden_states))
+  for(i in hidden_states){
+  initial_state_i = hidden_list[1, ]
+  init_state_i_hidden = hidden_list[, initial_state_i==i]
+  init_state_i_obs = obs_list[, initial_state_i==i]
+  ### If we have already oversample from this initial state, just select the number we want
+  if(dim(init_state_i_hidden)[2] >= num_chains_per_Istate){
+    if(i == hidden_states[1]){
+          ret_hidden = init_state_i_hidden[, 1:num_chains_per_Istate]
+          ret_obs = init_state_i_obs[, 1:num_chains_per_Istate]
+    }else{
+      ret_hidden = cbind(ret_hidden, init_state_i_hidden[, 1:num_chains_per_Istate])
+      ret_obs = cbind(ret_obs, init_state_i_obs[, 1:num_chains_per_Istate])
+    }
+  }else{
+    ### Otherwise generate the required amount of new samples too
+    req_samples = num_chains_per_Istate - dim(init_state_i_hidden)[2]
+    while(req_samples > 0){
+      new_hidden = simHMM(hmm_used, num.iterations)
+      while(new_hidden$states[1] != i){
+        new_hidden = simHMM(hmm_used, num.iterations)
+      }
+      init_state_i_hidden = cbind(init_state_i_hidden, new_hidden$states)
+      init_state_i_obs = cbind(init_state_i_obs, new_hidden$observation)
+      req_samples = req_samples - 1
+    }
+    if(i == hidden_states[1]){
+      ret_hidden = init_state_i_hidden
+      ret_obs = init_state_i_obs
+    }else{
+      ret_hidden = cbind(ret_hidden, init_state_i_hidden)
+      ret_obs = cbind(ret_obs, init_state_i_obs)
+    }
+  }
+  }
+  return(cbind(ret_hidden, ret_obs))
+}
+
+### Markov CHAIN SIMULATIONS
+# simulate discrete Markov chains according to transition matrix P
+run.mc.sim <- function( P, num.iters = 50, start_state=NULL) {
+  # number of possible states
+  num.states <- nrow(P)
+  # stores the states X_t through time
+  states     <- numeric(num.iters)
+  # initialize variable for any of the initial states
+  if(is.null(start_state)){
+      states[1]    <- sample(1:num.states,1)
+  }else{
+      states[1]    <- start_state
+  }
+  for(t in 2:num.iters) {
+    # probability vector to simulate next state X_{t+1}
+    p  <- P[states[t-1], ]
+    ## draw from multinomial and determine state
+    states[t] <-  which(rmultinom(1, 1, p) == 1)
+  }
+  return(states)
+}
+### Add pseudocounts to transition matrix
+pseudocount <- function(X, alpha = 0.85) {
+  n <- nrow(X)
+  H <- alpha * diag(n) + (1 - alpha)/n * matrix(1, n, n)
+  H %*% X
+}
+```
+
+# Markov Models - HMMs
+
+## COIN Example
+```{r}
+## Assume transition probability is set to 1 (to self) for each genotype
+hidden_states = c("F", "B")
+obs_symbols = c("H", "T")
+### Uniform HMM (no assumptions about transitions)
+transition_mat_uniform= t(matrix(rep(.5, 4),2))
+## enter in row order
+transition_mat_init = matrix(c(0.6, 0.4, 0.4, 0.6),2)
+colnames(transition_mat_init) = hidden_states; rownames(transition_mat_init) = hidden_states
+transition_mat_truth = matrix(c(0.8, 0.2, 0.2, 0.8),2)
+colnames(transition_mat_truth) = hidden_states; rownames(transition_mat_truth) = hidden_states
+
+emission_mat_init = matrix(c(0.5, 0.3, 0.5, 0.7), 2)
+colnames(emission_mat_init) = obs_symbols; rownames(emission_mat_init) = hidden_states
+
+emission_mat_truth = matrix(c(0.5, 0.1, 0.5, 0.9), 2)
+colnames(emission_mat_truth) = obs_symbols; rownames(emission_mat_truth) = hidden_states
+
+#### LIMITING DISTRIBUTION
+limiting_distri = transition_mat_init; for(i in 1:10){limiting_distri = limiting_distri %*% limiting_distri};
+limiting_distri_truth = transition_mat_truth; for(i in 1:10){limiting_distri_truth = limiting_distri_truth %*% limiting_distri_truth};
+
+######### INITIALIZE HMMs (using no-train hmm, from package HMM)
+hmm_init_notrain = initHMM(States = hidden_states,startProbs = limiting_distri[1,], transProbs =transition_mat_init, emissionProbs =  emission_mat_init, Symbols=obs_symbols)
+hmm_truth_notrain = initHMM(States = hidden_states,startProbs = limiting_distri_truth[1,], transProbs =transition_mat_truth, emissionProbs =  emission_mat_truth, Symbols=obs_symbols)
+
+#### SIMULATE TRAINING DATA
+#### We use these initial HMMs to simulate more data
+# each column stores the sequence of states for a single chains
+
+### LONG TRAINING CHAINS
+num.chains_long = 100; # Number of chains
+num.iterations_long= 45 # Length of chain
+example_train_truth_hidden_long  <- matrix(NA, ncol=num.chains_long, nrow=num.iterations_long)
+example_train_truth_obs_long <- matrix(NA, ncol=num.chains_long, nrow=num.iterations_long)
+example_train_init_hidden_long  <- matrix(NA, ncol=num.chains_long, nrow=num.iterations_long)
+example_train_init_obs_long  <- matrix(NA, ncol=num.chains_long, nrow=num.iterations_long)
+for(i in (1:num.chains_long)){
+  curr_chain = simHMM(hmm_truth_notrain, num.iterations_long)
+  example_train_truth_hidden_long[,i] <- curr_chain$states
+  example_train_truth_obs_long[,i] <- curr_chain$observation
+  curr_chain = simHMM(hmm_init_notrain, num.iterations_long)
+  example_train_init_hidden_long[,i] <- curr_chain$states
+  example_train_init_obs_long[,i] <- curr_chain$observation
+}
+
+### SHORT TRAINING CHAINS
+num.chains_short = 100; # Number of chains
+num.iterations_short= 5 # Length of chains
+example_train_truth_hidden_short  <- matrix(NA, ncol=num.chains_short, nrow=num.iterations_short)
+example_train_truth_obs_short <- matrix(NA, ncol=num.chains_short, nrow=num.iterations_short)
+example_train_init_hidden_short  <- matrix(NA, ncol=num.chains_short, nrow=num.iterations_short)
+example_train_init_obs_short  <- matrix(NA, ncol=num.chains_short, nrow=num.iterations_short)
+
+for(i in (1:num.chains_short)){
+  curr_chain = simHMM(hmm_truth_notrain, num.iterations_short)
+  example_train_truth_hidden_short[,i] <- curr_chain$states
+  example_train_truth_obs_short[,i] <- curr_chain$observation
+  curr_chain = simHMM(hmm_init_notrain, num.iterations_short)
+  example_train_init_hidden_short[,i] <- curr_chain$states
+  example_train_init_obs_short[,i] <- curr_chain$observation
+}
+
+### TEST SEQUENCES
+num.chains_test = 10; # Number of chains
+num.iterations_test= 25 # Length of chain
+example_train_truth_hidden_test <- matrix(NA, ncol=num.chains_test, nrow=num.iterations_test)
+example_train_truth_obs_test <- matrix(NA, ncol=num.chains_test, nrow=num.iterations_test)
+example_train_init_hidden_test  <- matrix(NA, ncol=num.chains_test, nrow=num.iterations_test)
+example_train_init_obs_test  <- matrix(NA, ncol=num.chains_test, nrow=num.iterations_test)
+for(i in (1:num.chains_test)){
+  curr_chain = simHMM(hmm_truth_notrain, num.iterations_test)
+  example_train_truth_hidden_test[,i] <- curr_chain$states
+  example_train_truth_obs_test[,i] <- curr_chain$observation
+  curr_chain = simHMM(hmm_init_notrain, num.iterations_test)
+  example_train_init_hidden_test[,i] <- curr_chain$states
+  example_train_init_obs_test[,i] <- curr_chain$observation
+}
+```
+
+What do the long and short training sequences look like? What do the test sequences look like?
+
+```{r}
+print(paste("Long sequences: count ", num.chains_long, ", length of each chain ", num.iterations_long, sep=""))
+print(paste("Short sequences: count ", num.chains_short, ", length of each chain ", num.iterations_short, sep=""))
+print(paste("Test sequences: count ", num.chains_test, ", length of each chain ", num.iterations_test, sep=""))
+```
+
+What are the ground truth T and E?
+```{r}
+kable(transition_mat_truth)
+kable(emission_mat_truth)
+```
+
+What are the initial T and E?
+```{r}
+kable(transition_mat_init)
+kable(emission_mat_init)
+```
+
+\newpage
+## Training HMM (forward, backward probabilities; re-estimation of E and T)
+
+```{r}
+training_seq = strsplit("HHTTT", split = "")[[1]]
+
+print(paste("The optimal hidden path for", paste(training_seq, collapse=""), ", as per the initial HMM, is: ",paste(viterbi(hmm_init_notrain, training_seq), collapse = "-")))
+
+backward_probs = exp(backward(hmm_init_notrain, training_seq))
+forward_probs = exp(forward(hmm_init_notrain, training_seq))
+
+print(kable(forward_probs, caption="Forward Probabilities"))
+print(kable(backward_probs, caption="Backward Probabilities"))
+
+#Posterior: This is what we used to infer the most likely state at each step
+#posterior(hmm_init_notrain, training_seq)
+```
+
+What happens after 1 update step? (How do T and E change?)
+```{r}
+hmm_init_train = initHMM(States = hidden_states, Symbols=obs_symbols, startProbs=limiting_distri[1,], transProbs=transition_mat_init, emissionProbs = emission_mat_init)
+
+hmm_init_train_1run = baumWelch(hmm_init_train, observation=training_seq, maxIterations=1)$hmm
+print(hmm_init_train_1run)
+```
+
+Calculations for the last 4 rows in Table 1
+```{r}
+### For e(xt=F, xt+1 = F)
+table_row_e = data.frame(seq = c("FF", "FB", "BF", "BB"))
+p_obs = sum(forward_probs[,length(training_seq)]) # Probability of observing training sequence
+for(t in 1:(length(training_seq)-1)){
+ e_ff = forward_probs["F",t] * hmm_init_train$transProbs["F", "F"] * hmm_init_train$emissionProbs["F", training_seq[t+1]] * backward_probs["F", t+1]/p_obs
+ e_fb = forward_probs["F",t] * hmm_init_train$transProbs["F", "B"] * hmm_init_train$emissionProbs["B", training_seq[t+1]] * backward_probs["B", t+1]/p_obs
+e_bf = forward_probs["B",t] * hmm_init_train$transProbs["B", "F"] * hmm_init_train$emissionProbs["F", training_seq[t+1]] * backward_probs["F", t+1]/p_obs
+e_bb = forward_probs["B",t] * hmm_init_train$transProbs["B", "B"] * hmm_init_train$emissionProbs["B", training_seq[t+1]] * backward_probs["B", t+1]/p_obs
+table_row_e[,as.character(t)] = c(e_ff, e_fb, e_bf, e_bb)
+}
+table_row_e$sum = rowSums(table_row_e[,unlist(lapply(1:(length(training_seq)-1), as.character))])
+table_row_e
+
+### new T(F,B)
+#table_row_e[2,"sum"]/sum(table_row_e$sum[1:2])
+#table_row_e[1,"sum"]/sum(table_row_e$sum[1:2])
+```
+
+\newpage
+
+## Figure 2 - HMM Training
+
+## Figure 2a) HMM Training from Initial HMM
+Fitting HMM for the one training sequence (we use initHMM from the HMM package for this), and for the two variable length observation sequences' training datasets (SeqHMM's build_hmm is the only one that lets us pass a set of sequences instead of one single sequence, so for these two we use build_hmm from the SeqHMM package - we have to provide training examples at time of initialization of HMM). SeqHMM's implementation is buggy though - it impacts training when initializing a model with a single training sequence, ridiculously enough.
+
+```{r}
+## HMM with only our initial sequence used to demonstrate training parameter calculations
+hmm_init_base = initHMM(States = hidden_states, Symbols=obs_symbols, startProbs=limiting_distri[1,], transProbs=transition_mat_init, emissionProbs = emission_mat_init)
+
+#hmm_init_trained_seqhmm = baumWelch(hmm_init_train, observation=training_seq)$hmm
+
+## HMM trained with long sequences
+hmm_init_long = build_hmm(state_names = hidden_states,observations =seqdef(t(example_train_truth_obs_long)), initial_probs=limiting_distri[1,], transition_probs=transition_mat_init, emission_probs = emission_mat_init)
+
+## HMM trained with short sequences
+hmm_init_short = build_hmm(state_names = hidden_states,observations =seqdef(t(example_train_truth_obs_short)), initial_probs=limiting_distri[1,], transition_probs=transition_mat_init, emission_probs = emission_mat_init)
+
+hmm_init_long_trained_seqhmm = fit_model(hmm_init_long)$model #, maxeval=5000, print=2)$model
+hmm_init_short_trained_seqhmm = fit_model(hmm_init_short)$model #, maxeval=5000, print=2)$model
+```
+
+############################
+### FIGURE 2A: How do these models perform on test sequences?
+###############################
+We have to port over the parameters from the trained models (by seqHMM) to the hmms initialized with the HMM package (for sake of being able to calculate likelihood on test sequences easily).
+
+```{r}
+hmm_init_untrained = initHMM(States = hidden_states,startProbs = hmm_init_base$initial_probs, transProbs =hmm_init_base$transition_probs , emissionProbs =  hmm_init_base$emission_probs, Symbols=obs_symbols)
+
+# HHTTT only trained hmm
+#hmm_init_basetrained = initHMM(States = hidden_states,startProbs = hmm_init_trained_seqhmm$startProbs, transProbs =hmm_init_trained_seqhmm$transProbs , emissionProbs =  hmm_init_trained_seqhmm$emissionProbs, Symbols=obs_symbols)
+
+hmm_long_trained = initHMM(States = hidden_states,startProbs = hmm_init_long_trained_seqhmm$initial_probs, transProbs =hmm_init_long_trained_seqhmm$transition_probs , emissionProbs =  hmm_init_long_trained_seqhmm$emission_probs, Symbols=obs_symbols)
+
+hmm_short_trained = initHMM(States = hidden_states,startProbs = hmm_init_short_trained_seqhmm$initial_probs, transProbs =hmm_init_short_trained_seqhmm$transition_probs, emissionProbs =  hmm_init_short_trained_seqhmm$emission_probs, Symbols=obs_symbols)
+```
+
+```{r}
+### Calculate P(O|lambda) as the sum of forward probabilities at last time-step
+test_sequences = as.data.frame(t(example_train_truth_obs_test), stringsAsFactors = F);  ## Each row (after transposi) is a test sequence
+cols_for_seq = colnames(test_sequences)
+for(i in 1:nrow(test_sequences)){
+  test_seq_iter = unname(unlist(test_sequences[i,cols_for_seq]))
+  fwd_prob_test_seq = 10^forward(hmm_init_untrained, test_seq_iter)
+  score_on_test_seq = sum(fwd_prob_test_seq[,ncol(fwd_prob_test_seq)])
+  test_sequences[i, "Initial (untrained) HMM"] = score_on_test_seq
+  fwd_prob_test_seq = 10^forward(hmm_long_trained, test_seq_iter)
+  score_on_test_seq = sum(fwd_prob_test_seq[,ncol(fwd_prob_test_seq)])
+  test_sequences[i, "Long seq HMM"] = score_on_test_seq
+  fwd_prob_test_seq = 10^forward(hmm_short_trained, test_seq_iter)
+  score_on_test_seq = sum(fwd_prob_test_seq[,ncol(fwd_prob_test_seq)])
+  test_sequences[i, "Short seq HMM"] = score_on_test_seq
+}
+```
+
+Mean neg log likelihood for each type of training:
+```{r}
+-log10(colMeans(test_sequences[,c("Initial (untrained) HMM", "Long seq HMM", "Short seq HMM")]))
+```
+
+Performance of models after training, on the test sequences. Lower is better.
+Sometimes the likelihood of sequences is 0, which trips up the neg log likelihood.
+```{r, warning=T}
+ggplot(melt(test_sequences), aes(x=variable, y=-log10(value))) + stat_summary(geom="bar", fun.y=mean) + theme_bw(base_size = 14) + stat_summary() + labs(x="", y="-log10(Likelihood of test sequence)")
+```
+
+\newpage
+
+############################
+### FIGURE 2B: How do Transition Matrices change based on sequence length?
+###############################
+Putting together transition matrices after training...
+```{r}
+T_init = melt(as.matrix(hmm_init_notrain$transProbs), varnames = c("In", "Out")); T_init$matrix_for = "Initial HMM"
+T_init_longTrained = melt(as.matrix(hmm_init_long_trained_seqhmm$transition_probs), varnames = c("In", "Out")); T_init_longTrained$matrix_for = "Initial HMM, trained with long sequences"
+T_init_shortTrained = melt(as.matrix(hmm_init_short_trained_seqhmm$transition_probs), varnames = c("In", "Out")); T_init_shortTrained$matrix_for = "Initial HMM, trained with short sequences"
+
+T_truth = melt(as.matrix(transition_mat_truth), varnames = c("In", "Out")); T_truth$matrix_for = "True HMM"
+
+combined_T = rbind(T_init, T_init_longTrained, T_init_shortTrained, T_truth)
+```
+
+```{r, fig.width=9, fig.height=5}
+ggplot(combined_T, aes(y=In, x=Out, fill=value, group=paste(In, Out, matrix_for))) + geom_tile() + facet_wrap(~matrix_for, nrow = 1) + scale_fill_gradientn(colours=c("white", "Orange")) + theme_bw(base_size=16) + guides(fill=guide_legend(c("Transition Probability\n(transition-to states shown as facets"))) + theme(legend.position = "bottom")+ labs(y="Incoming state", x="Outgoing state")
+```
+
+How do the other transition matrices differ with respect to the ground truth matrix?
+
+```{r}
+T_truth = transition_mat_truth
+T_init = melt(as.matrix(hmm_init_notrain$transProbs) - T_truth, varnames = c("In", "Out")); T_init$matrix_for = "Initial HMM"
+T_init_longTrained = melt(as.matrix(hmm_init_long_trained_seqhmm$transition_probs) - T_truth, varnames = c("In", "Out")); T_init_longTrained$matrix_for = "Initial HMM, trained with long sequences"
+T_init_shortTrained = melt(as.matrix(hmm_init_short_trained_seqhmm$transition_probs) - T_truth, varnames = c("In", "Out")); T_init_shortTrained$matrix_for = "Initial HMM, trained with short sequences"
+
+combined_T_diffGround = rbind(T_init, T_init_longTrained, T_init_shortTrained)
+
+```
+
+Differences in the transition matrices (absolute value of difference shown)
+
+```{r, fig.width=9, fig.height=4}
+ggplot(combined_T_diffGround, aes(y=In, x=Out, fill=abs(value), group=paste(In, Out, matrix_for))) + geom_tile() + facet_wrap(~matrix_for, nrow = 1) + theme_bw(base_size=16) + guides(fill=guide_legend(c("Absolute difference from Ground Truth T"), override.aes = list("size"=0.1), nrow=1)) + theme(legend.position = "bottom")+ labs(y="Incoming state", x="Outgoing state")+ scale_fill_gradientn(colours=c("white", "grey99", "grey90", "grey70", "black"),labels= c(0, 0.1, 0.2, 0.3, 0.4, 0.5,0.6) , breaks=c(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6) )
+```
+
+```{r, fig.width=9, fig.height=6}
+ggplot(combined_T_diffGround, aes(x=matrix_for, y=abs(value))) + stat_summary(fun.y = mean, geom = "bar") + theme_bw(base_size=16) + labs(x="Trained HMM", y="Mean Absolute difference from ground truth T")
+```
+
+\newpage
+
+############################
+### FIGURE 2B: How do Emission Matrices change based on sequence length?
+###############################
+
+Put together emisstion matrices post-training:
+
+```{r}
+E_init = melt(as.matrix(hmm_init_notrain$emissionProbs), varnames = c("Hidden", "Emitted")); E_init$matrix_for = "Initial HMM"
+E_init_longTrained = melt(as.matrix(hmm_init_long_trained_seqhmm$emission_probs), varnames = c("Hidden", "Emitted")); E_init_longTrained$matrix_for = "Initial HMM, trained with long sequences"
+E_init_shortTrained = melt(as.matrix(hmm_init_short_trained_seqhmm$emission_probs), varnames = c("Hidden", "Emitted")); E_init_shortTrained$matrix_for = "Initial HMM, trained with short sequences"
+
+E_truth = melt(as.matrix(emission_mat_truth), varnames = c("Hidden", "Emitted")); E_truth$matrix_for = "True HMM"
+
+combined_E = rbind(E_init, E_init_longTrained, E_init_shortTrained, E_truth)
+```
+
+```{r, fig.width=9, fig.height=4}
+ggplot(combined_E, aes(y=Hidden, x=Emitted, fill=value, group=paste(Hidden, Emitted, matrix_for))) + geom_tile() + facet_wrap(~matrix_for, nrow = 1) + scale_fill_gradientn(colours=c("white", "Orange")) + theme_bw(base_size=16) + guides(fill=guide_legend(c("Emission Probability"))) + theme(legend.position = "bottom")+ labs(y="Hidden state", x="Emitted Variable")
+```
+
+How do the other emission matrices differ with respect to the ground truth matrix?
+
+```{r}
+E_truth = emission_mat_truth
+E_init_diff = melt(as.matrix(hmm_init_notrain$emissionProbs) - E_truth, varnames = c("Hidden", "Emitted")); E_init_diff$matrix_for = "Initial HMM"
+E_init_longTrained_diff = melt(as.matrix(hmm_init_long_trained_seqhmm$emission_probs)- E_truth, varnames = c("Hidden", "Emitted")); E_init_longTrained_diff$matrix_for = "Initial HMM, trained with long sequences"
+E_init_shortTrained_diff = melt(as.matrix(hmm_init_short_trained_seqhmm$emission_probs)- E_truth, varnames = c("Hidden", "Emitted")); E_init_shortTrained_diff$matrix_for = "Initial HMM, trained with short sequences"
+
+combined_E_diffGround = rbind(E_init_diff, E_init_longTrained_diff, E_init_shortTrained_diff)
+
+```
+
+Differences in the emission matrices (absolute value of difference shown)
+
+```{r, fig.width=9, fig.height=4}
+ggplot(combined_E_diffGround, aes(y=Hidden, x=Emitted, fill=abs(value), group=paste(Hidden, Emitted, matrix_for))) + geom_tile() + facet_wrap(~matrix_for, nrow = 1) + theme_bw(base_size=20) + guides(fill=guide_legend(c("Absolute difference from Ground Truth T"), override.aes = list("size"=0.1), nrow=1)) + theme(legend.position = "bottom")+ labs(y="Hidden state", x="Emitted variable")+ scale_fill_gradientn(colours=c("white", "grey95", "grey90", "grey70", "black"),labels= c(0, 0.1, 0.2, 0.3, 0.4, 0.5,0.6) , breaks=c(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6) )
+```
+
+
+```{r, fig.width=9, fig.height=6}
+ggplot(combined_E_diffGround, aes(x=matrix_for, y=abs(value))) + stat_summary(fun.y = mean, geom = "bar") + theme_bw(base_size=16) + labs(x="Trained HMM", y="Mean Absolute difference from ground truth E")
+```
+
+\newpage
+
+## Figure 3 - HMM Training, impact of number + length of sequences
+## Figure 3a) How does rate of accuracy change as we use more training sequences?
+```{r}
+### Calculate P(O|lambda) as the sum of forward probabilities at last time-step
+test_sequences = as.data.frame(t(example_train_truth_obs_test), stringsAsFactors = F);  ## Each row (after transposi) is a test sequence
+
+get_test_perf <- function(hmm_model){
+  hmm_model_hmpckg = initHMM(States=hidden_states, Symbols = obs_symbols, transProbs = hmm_model$transition_probs, emissionProbs = hmm_model$emission_probs)
+  test_sequences = as.data.frame(t(example_train_truth_obs_test), stringsAsFactors = F);
+  cols_for_seq = colnames(test_sequences)
+  for(i in 1:nrow(test_sequences)){
+    test_seq_iter = unname(unlist(test_sequences[i,cols_for_seq]))
+
+    fwd_prob_test_seq = 10^forward(hmm_model_hmpckg, test_seq_iter)
+    score_on_test_seq = sum(fwd_prob_test_seq[,ncol(fwd_prob_test_seq)])
+    test_sequences[i, "HMM_score"] = score_on_test_seq
+  }
+  return(test_sequences)
+}
+```
+
+```{r}
+########################
+## GENERATE DATA
+########################
+set.seed(12321)
+
+### LONG TRAINING CHAINS
+num.chains_long = 200; # Number of chains
+num.iterations_long= 45 # Length of chain
+example_train_truth_obs_long <- matrix(NA, ncol=num.chains_long, nrow=num.iterations_long)
+for(i in (1:num.chains_long)){
+  curr_chain = simHMM(hmm_truth_notrain, num.iterations_long)
+  example_train_truth_obs_long[,i] <- curr_chain$observation
+}
+
+### SHORT TRAINING CHAINS
+num.chains_short = 200; # Number of chains
+num.iterations_short= 5 # Length of chains
+example_train_truth_obs_short <- matrix(NA, ncol=num.chains_short, nrow=num.iterations_short)
+
+for(i in (1:num.chains_short)){
+  curr_chain = simHMM(hmm_truth_notrain, num.iterations_short)
+  example_train_truth_obs_short[,i] <- curr_chain$observation
+}
+
+### TEST SEQUENCES
+num.chains_test = 200; # Number of chains
+num.iterations_test= 25 # Length of chain
+example_train_truth_obs_test <- matrix(NA, ncol=num.chains_test, nrow=num.iterations_test)
+for(i in (1:num.chains_test)){
+  curr_chain = simHMM(hmm_truth_notrain, num.iterations_test)
+  example_train_truth_obs_test[,i] <- curr_chain$observation
+}
+```
+
+```{r}
+max_training_sequences = 150; #ncol(example_train_truth_obs_long)
+########################
+##1. For long sequences (length 45)
+########################
+long_seq_accur_change = data.frame();
+prev_transition = transition_mat_init
+prev_emission = emission_mat_init
+for(numseq in 1:max_training_sequences){
+  ## HMM trained with long sequences
+  hmm_init_long = build_hmm(state_names = hidden_states,observations =seqdef(t(example_train_truth_obs_long[,1:numseq])), initial_probs=limiting_distri[1,], transition_probs=transition_mat_init, emission_probs = emission_mat_init)
+  hmm_init_long_trained_seqhmm = fit_model(hmm_init_long)$model
+  test_error = get_test_perf(hmm_init_long_trained_seqhmm)
+  ### METRICS FOR PLOT
+  transition_error = sum((hmm_init_long_trained_seqhmm$transition_probs - transition_mat_truth)^2)/4
+  emission_error = sum((hmm_init_long_trained_seqhmm$emission_probs - emission_mat_truth)^2)/4
+  transition_delta = sum((hmm_init_long_trained_seqhmm$transition_probs - prev_transition)^2)/4
+  emission_delta = sum((hmm_init_long_trained_seqhmm$emission_probs - prev_emission)^2)/4
+  test_seq_score = sum(test_error$HMM_score)
+  test_seq_score_mean = mean(test_error$HMM_score)
+  long_seq_accur_change = rbind(long_seq_accur_change,
+                                as.data.frame(t(as.data.frame(c(as.integer(numseq), transition_error, emission_error, transition_delta, emission_delta, test_seq_score, test_seq_score_mean)))))
+
+  prev_transition = hmm_init_long_trained_seqhmm$transition_probs
+   prev_emission = hmm_init_long_trained_seqhmm$emission_probs
+}
+rownames(long_seq_accur_change) = long_seq_accur_change$V1;
+colnames(long_seq_accur_change) = c("num_sequences_training", "T_error", "E_error", "T_delta", "E_delta", "Test Score", "Mean Test Score")
+plt_df_longseq = as.data.frame(melt(long_seq_accur_change, id.vars = "num_sequences_training")); plt_df_longseq$type = "L = 45"
+
+########################
+## 2. For short sequences (length 5)
+########################
+## HMM trained with short sequences
+short_seq_accur_change = data.frame();
+prev_transition = transition_mat_init
+prev_emission = emission_mat_init
+for(numseq in 1:max_training_sequences){
+  ## HMM trained with long sequences
+  hmm_init_short = build_hmm(state_names = hidden_states,observations =seqdef(t(example_train_truth_obs_short[,1:numseq])), initial_probs=limiting_distri[1,], transition_probs=transition_mat_init, emission_probs = emission_mat_init)
+  hmm_init_short_trained_seqhmm = fit_model(hmm_init_short)$model
+  test_error = get_test_perf(hmm_init_short_trained_seqhmm)
+  ### METRICS FOR PLOT
+  transition_error = sum((hmm_init_short_trained_seqhmm$transition_probs - transition_mat_truth)^2)/4
+  emission_error = sum((hmm_init_short_trained_seqhmm$emission_probs - emission_mat_truth)^2)/4
+  transition_delta = sum((hmm_init_short_trained_seqhmm$transition_probs - prev_transition)^2)/4
+  emission_delta = sum((hmm_init_short_trained_seqhmm$emission_probs - prev_emission)^2)/4
+  test_seq_score = sum(test_error$HMM_score)
+  test_seq_score_mean = mean(test_error$HMM_score)
+  short_seq_accur_change = rbind(short_seq_accur_change,
+                              as.data.frame(t(as.data.frame(c(as.integer(numseq), transition_error, emission_error, transition_delta, emission_delta, test_seq_score, test_seq_score_mean)))))
+
+  prev_transition = hmm_init_short_trained_seqhmm$transition_probs
+  prev_emission = hmm_init_short_trained_seqhmm$emission_probs
+}
+rownames(short_seq_accur_change) = short_seq_accur_change$V1;
+colnames(short_seq_accur_change) = c("num_sequences_training", "T_error", "E_error", "T_delta", "E_delta", "Test Score", "Mean Test Score")
+plt_df_shortseq = as.data.frame(melt(short_seq_accur_change, id.vars = "num_sequences_training")); plt_df_shortseq$type = "L = 5"
+
+########################
+## 3. COMBINED FIGURE 3a
+########################
+plt_df_combined = rbind(plt_df_longseq, plt_df_shortseq); plt_df_combined$type = factor(unique(plt_df_combined$type))
+
+ggplot(plt_df_combined[plt_df_combined$variable %in% c("T_error", "E_error"), ], aes(x=(num_sequences_training), y=value, colour=variable))  +
+  geom_smooth(method="auto", se=F, aes(linetype=type)) + theme_bw(base_size=16) +
+  theme(legend.position = "bottom") + scale_colour_manual(values=c("blue", "green")) + labs(x="num seq", y="MSE", linetype="Type")
+
+ggplot(plt_df_combined[plt_df_combined$variable %in% c("T_delta", "E_delta"), ], aes(x=(num_sequences_training), y=value, colour=variable))  +
+  geom_smooth(method="auto", se=F, aes(linetype=type)) + theme_bw(base_size=16) +
+  theme(legend.position = "bottom") + scale_colour_manual(values=c("blue", "green")) + labs(x="num seq", y="delta", linetype="Type")
+
+ggplot(plt_df_combined[plt_df_combined$variable %in% c("Test Score"), ], aes(x=num_sequences_training, y=-log(value)))  +
+  geom_smooth(method="auto", se=F, aes(linetype=type)) + theme_bw(base_size=16) +
+  theme(legend.position = "bottom") + labs(x="log(num seq)", y="Neg Log Likelihood \nLower is better")
+```
+
+## Figure 3b) percent MSE
+```{r}
+## Calculate mse percent change per iteration
+
+```

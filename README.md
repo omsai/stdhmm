@@ -24,25 +24,21 @@ intuition behind the forward, backward and Baum-Welch algorithms are better
 explained in the Nature article by Grewal, Krzywinski and Altman 2020
 [doi:10.1038/ng.3142](http://www.nature.com/doifinder/10.1038/ng.3142a).
 
-## High-level implementation in python and R
+## High-level implementations in python from Wikipedia
 
 - [viterbi.py](viterbi.py) : Wikipedia's Viterbi algorithm.
 - [fwd_bkw.py](fwd_bkw.py) : Wikipedia's forward-backward algorithm.
-- [training.R](training.R) : [Nature
-  article]((http://www.nature.com/doifinder/10.1038/ng.3142a)) Baum-Welch
-  algorithm.
-- [training_pkg.R](training.R) : [Nature
-  article]((http://www.nature.com/doifinder/10.1038/ng.3142a)) Baum-Welch
-  algorithm as implemented in CRAN HMM package.
 
-## High-level implementation in perl
+## High-level implementation of the [Nature
+  article]((http://www.nature.com/doifinder/10.1038/ng.3142a))
 
-Martin Krzywinski shared his perl script which you can run with the
-config file:
-
-```console
-./train.pl -configfile=train.conf
-```
+- [training.R](training.R) : Baum-Welch from the paper.
+- [training_pkg.R](training.R) : Baum-Welch
+  using the CRAN HMM package.
+- [train.pl](train.pl) : Martin Krzywinski's perl script which can be run with
+  `./train.pl -configfile=train.conf`
+- [hmm_simulations_nonpseudocounted.Rmd](hmm_simulations_nonpseudocounted.Rmd)
+  Jasleen Grewal's R Markdown notebook.
 
 ## Low-level implementation in C
 
