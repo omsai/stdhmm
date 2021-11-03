@@ -7,22 +7,26 @@
 #include "model.h"
 #include "ptr-internal.h"
 
-/* Hidden Markov model. */
-
+/** Hidden Markov model. */
 struct model_st {
+  /** Number of HMM discrete states. */
   model_n_t n_states;
+  /** Number of HMM discrete emissions. */
   model_n_t n_obs;
   /* Don't use multi-dimensional arrays; instead dynamically allocate as
      advised by Kelly and Pohl's "A Book on C" 4th edition in chapter 12,
      section 6, on page 571. */
+  /** Probability array of state transitions. */
   double** trans;
+  /** Probability array of state emissions. */
   double** emis;
+  /** Probability array of starting at particular states. */
   double* start;
+  /** Array of tied emissions indices. */
   model_n_t* emis_tied;
 };
 
-/* Ensure probability rows sum to 1. */
-
+/** Ensure probability rows sum to 1. */
 int
 valid_probs(const double trans[],
 	    const double emis[],

@@ -2,7 +2,7 @@ image: fedora:rawhide
 
 test:
   script:
-    - dnf -qy install make meson gcc valgrind python3-pip
+    - dnf -qy install make meson gcc valgrind python3-pip doxygen
     # Workaround gcovr 4.2 bug: https://github.com/gcovr/gcovr/issues/364
     - pip install -qq gcovr==4.1
     # Build using make for R.
@@ -32,4 +32,6 @@ test:
     - ninja coverage-text
     - cat meson-logs/coverage.txt
     - awk '/^TOTAL/ {print "Coverage:", $NF}' meson-logs/coverage.txt
+    # Build documentation.
+    - meson doc
   coverage: '/Coverage: \d+/'

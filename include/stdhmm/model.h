@@ -1,9 +1,9 @@
 #ifndef MODEL_H
 #define MODEL_H
 
-/* Hidden Markov model. */
-
+/** Hidden Markov model. */
 typedef struct model_st model_t;
+/** Hidden Markov model size type. */
 typedef unsigned char model_n_t;
 int model_init(model_t** hmm,
 	       const double trans[],

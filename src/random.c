@@ -14,11 +14,13 @@
    which is an updated algorithm of the standard C++ MT19937 algorithm
    by the one of its authors. */
 
-/* Thread-safe, non-global state of the random number generator. */
-
+/** Thread-safe, non-global state of the random number generator. */
 struct prng_st {
+  /** Internal state registers of the generator. */
   unsigned long state[16];
+  /** Starting seed. */
   unsigned long seed;
+  /** Internal lookup index. */
   unsigned int index;
 };
 

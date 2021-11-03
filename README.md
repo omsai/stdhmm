@@ -29,8 +29,9 @@ explained in the Nature article by Grewal, Krzywinski and Altman 2020
 - [viterbi.py](viterbi.py) : Wikipedia's Viterbi algorithm.
 - [fwd_bkw.py](fwd_bkw.py) : Wikipedia's forward-backward algorithm.
 
-## High-level implementation of the [Nature
-  article]((http://www.nature.com/doifinder/10.1038/ng.3142a))
+## High-level implementation of the Nature article
+
+[Nature Article](http://www.nature.com/doifinder/10.1038/ng.3142a)
 
 - [training.R](training.R) : Baum-Welch from the paper.
 - [training_pkg.R](training.R) : Baum-Welch
@@ -82,10 +83,16 @@ $ meson builddir
 $ cd builddir/
 ```
 
-### Build everything
+### Build programs
 
 ```console
 $ ninja
+```
+
+### Build documentation
+
+```console
+$ ninja doc
 ```
 
 ### Run tests

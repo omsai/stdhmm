@@ -5,14 +5,21 @@
 
 #include "model.h"		/* model_t */
 
+/** Viterbi trellis node propagated probability with previous node. */
 typedef struct trellis_node_st {
+  /** Index of node in the previous trellis column. */
   int prev;
+  /** Cummulative probability value. */
   double log_prob;
 } trellis_node_t;
 
+/** Viterbi trellis of propagated probabilities with paths. */
 typedef struct trellis_st {
+  /** Number of observations to decode. */
   size_t len;
+  /** Number of hidden states to decode. */
   model_n_t n_states;
+  /** Viterbi trellis nodes of propagated probabilities with paths. */
   trellis_node_t** nodes;
 } trellis_t;
 

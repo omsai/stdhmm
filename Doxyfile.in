@@ -1,0 +1,19 @@
+PROJECT_NAME           = @project_name@
+PROJECT_NUMBER         = @project_version@
+PROJECT_BRIEF          = "Standard hidden Markov model training and decoding"
+OUTPUT_DIRECTORY       = @output_directory@
+INPUT                  = @input@
+OPTIMIZE_OUTPUT_FOR_C  = YES
+FILE_PATTERNS          = *.c \
+                         *.h \
+                         *.md
+USE_MDFILE_AS_MAINPAGE = README.md
+WARN_NO_PARAMDOC       = YES
+MACRO_EXPANSION        = YES
+SKIP_FUNCTION_MACROS   = NO
+QUIET                  = YES
+GENERATE_HTML          = YES
+GENERATE_TREEVIEW      = YES
+GENERATE_LATEX         = NO
+GENERATE_MAN           = YES
+CLASS_DIAGRAMS         = YES
